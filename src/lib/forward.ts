@@ -16,9 +16,10 @@ export type ConversionPayload = {
   lastName: string;
   email: string;
   phone: string;
+  parkName?: string;
   assetType?: string;
+  siteCount?: string;
   objective?: string;
-  spend?: string;
   message?: string;
   startTime?: string;
   source: string;

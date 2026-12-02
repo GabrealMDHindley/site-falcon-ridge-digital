@@ -1,38 +1,22 @@
-import Preloader from "@/components/Preloader";
 import Hero from "@/components/Hero";
-import Vsl from "@/components/Vsl";
-import Marquee from "@/components/Marquee";
-import Stats from "@/components/Stats";
-import Mission from "@/components/Mission";
-import Industries from "@/components/Industries";
-import Offers from "@/components/Offers";
-import Timeline from "@/components/Timeline";
-import InstallGrid from "@/components/InstallGrid";
-import WhyUs from "@/components/WhyUs";
-import Faqs from "@/components/Faqs";
-import FinalCta from "@/components/FinalCta";
+import { Problem, Offer, Steps, Proof, Faq } from "@/components/Sections";
+import CtaButton from "@/components/CtaButton";
 import Booking from "@/components/Booking";
-import { hasLogoRevealVideo } from "@/lib/media";
 
-// One page, in-page anchors: #offers #how-it-works #modules #why #faqs #book.
+// One page, one action. No loading screen, no menu, no other links: every
+// button is "Book Your Consultation" and scrolls to the calendar (#book).
 export default function Home() {
-  const hasVideo = hasLogoRevealVideo();
-
   return (
     <>
-      <Preloader hasVideo={hasVideo} />
       <Hero />
-      <Vsl />
-      <Marquee />
-      <Stats />
-      <Mission />
-      <Industries />
-      <Offers />
-      <Timeline />
-      <InstallGrid />
-      <WhyUs />
-      <Faqs />
-      <FinalCta />
+      <Problem />
+      <Offer />
+      <Steps />
+      <Proof />
+      <Faq />
+      <div className="flex justify-center border-b border-white/5 py-14">
+        <CtaButton location="pre-calendar" />
+      </div>
       <Booking />
     </>
   );

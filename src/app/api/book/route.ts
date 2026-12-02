@@ -9,19 +9,28 @@ import {
   GhlConfigError,
 } from "@/lib/ghl";
 import { clean, parseLead } from "@/lib/leadForm";
-import { forwardConversion } from "@/lib/forward";
+import { forwardConversion, leadWebhooksConfigured } from "@/lib/forward";
+import { builtInAvailability } from "@/lib/schedule";
 import { BOOKED_COOKIE } from "@/lib/booking";
 
+// Books a consultation.
+//  1. GHL calendar connected (GHL_API_KEY / GHL_LOCATION_ID / GHL_CALENDAR_ID):
+//     contact upserted, real appointment created, GHL sends the invite and
+//     runs the confirmation + reminder workflows.
+//  2. Not connected, but a webhook is set (GHL_WEBHOOK_URL etc.): the booking
+//     request (contact + chosen time) is delivered to the webhook(s).
+//  3. Neither: 503, and the visitor is shown the phone number. A booking is
+//     never accepted and then dropped.
 export async function POST(request: Request) {
-  if (!ghlConfigured()) {
-    return NextResponse.json({ ok: false, reason: "not_configured" }, { status: 503 });
-  }
-
   let body: Record<string, unknown>;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ ok: false, reason: "invalid_body" }, { status: 400 });
+  }
+  // Honeypot: bots fill every field.
+  if (typeof body.company_website === "string" && body.company_website) {
+    return NextResponse.json({ ok: true });
   }
 
   const lead = parseLead(body);
@@ -30,44 +39,49 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, reason: "missing_fields" }, { status: 400 });
   }
 
-  try {
-    // Re-check live availability right before booking — closes the race
-    // window between the page loading and the visitor submitting; GHL is the
-    // single source of truth, not anything cached client-side.
-    const availability = await getAvailability();
-    const stillFree = availability.days.some((d) => d.slots.includes(startTime));
-    if (!stillFree) {
+  if (ghlConfigured()) {
+    try {
+      // Re-check live availability right before booking; GHL is the source of truth.
+      const availability = await getAvailability();
+      const stillFree = availability.days.some((d) => d.slots.includes(startTime));
+      if (!stillFree) {
+        return NextResponse.json({ ok: false, reason: "slot_taken" }, { status: 409 });
+      }
+      const contactId = await upsertContact(lead);
+      await createAppointment({
+        contactId,
+        startTime,
+        slotMinutes: availability.slotMinutes,
+        title: `RV Park Consultation: ${lead.firstName} ${lead.lastName}${lead.parkName ? ` (${lead.parkName})` : ""}`,
+      });
+    } catch (err) {
+      console.error("POST /api/book failed:", err);
+      if (err instanceof GhlConfigError) {
+        return NextResponse.json({ ok: false, reason: "not_configured" }, { status: 503 });
+      }
+      if (err instanceof GhlApiError) {
+        return NextResponse.json({ ok: false, reason: "ghl_error" }, { status: 502 });
+      }
+      return NextResponse.json({ ok: false, reason: "unknown_error" }, { status: 500 });
+    }
+    await forwardConversion({ event: "booked", ...lead, startTime, source: "rv-funnel/booking" }).catch((err) =>
+      console.error("forwardConversion failed:", err)
+    );
+  } else if (leadWebhooksConfigured()) {
+    const valid = builtInAvailability().days.some((d) => d.slots.includes(startTime));
+    if (!valid) {
       return NextResponse.json({ ok: false, reason: "slot_taken" }, { status: 409 });
     }
-
-    const contactId = await upsertContact(lead);
-
-    await createAppointment({
-      contactId,
-      startTime,
-      slotMinutes: availability.slotMinutes,
-      title: `Strategy Call — ${lead.firstName} ${lead.lastName}`,
-    });
-  } catch (err) {
-    console.error("POST /api/book failed:", err);
-    if (err instanceof GhlConfigError) {
-      return NextResponse.json({ ok: false, reason: "not_configured" }, { status: 503 });
+    const { sent } = await forwardConversion({ event: "booked", ...lead, startTime, source: "rv-funnel/booking" });
+    if (sent.length === 0) {
+      return NextResponse.json({ ok: false, reason: "delivery_failed" }, { status: 502 });
     }
-    if (err instanceof GhlApiError) {
-      return NextResponse.json({ ok: false, reason: "ghl_error" }, { status: 502 });
-    }
-    return NextResponse.json({ ok: false, reason: "unknown_error" }, { status: 500 });
+  } else {
+    return NextResponse.json({ ok: false, reason: "not_configured" }, { status: 503 });
   }
 
-  // Server-side conversion fan-out (email service / CRM / extra GHL webhook),
-  // only to destinations that are configured. Never blocks the booking.
-  await forwardConversion({ event: "booked", ...lead, startTime, source: "landing-page/booking" }).catch(
-    (err) => console.error("forwardConversion failed:", err)
-  );
-
   const res = NextResponse.json({ ok: true });
-  // Gates /confirmation: only a request that just booked through this route
-  // carries this cookie, so the page can't be reached by guessing the URL.
+  // Gates /confirmation: only a visitor who just booked carries this cookie.
   res.cookies.set(BOOKED_COOKIE, randomUUID(), {
     httpOnly: true,
     sameSite: "lax",

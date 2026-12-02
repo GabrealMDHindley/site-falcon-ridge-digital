@@ -3,7 +3,7 @@ import { site } from "@/data/site";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "Falcon Ridge Digital — Fill Vacancies and Maximize NOI";
+export const alt = "Falcon Ridge Digital: more direct bookings for RV parks";
 
 export default async function Image() {
   return new ImageResponse(
@@ -43,13 +43,12 @@ export default async function Image() {
             maxWidth: 1040,
           }}
         >
-          <span style={{ color: "#0cccaf", marginRight: 16 }}>Fill Vacancies</span>
-          <span style={{ marginRight: 16 }}>and</span>
-          <span style={{ color: "#0cccaf", marginRight: 16 }}>Maximize NOI</span>
-          <span>with High-Performance Digital Marketing Engines</span>
+          <span style={{ marginRight: 16 }}>Get more</span>
+          <span style={{ color: "#0cccaf", marginRight: 16 }}>direct bookings</span>
+          <span>and stop paying commission on your own guests.</span>
         </div>
         <div style={{ fontSize: 26, color: "#a3c3c9", marginTop: 32, maxWidth: 900 }}>
-          Multifamily · RV Parks · Self Storage · Marinas · and other rentable assets
+          For RV park and campground owners. Book a free consultation.
         </div>
       </div>
     ),

@@ -10,7 +10,7 @@ import type { LeadFields } from "./leadForm";
 const GHL_BASE = "https://services.leadconnectorhq.com";
 const GHL_VERSION = "v3";
 const REQUEST_TIMEOUT_MS = 10_000;
-const DEFAULT_SLOT_MINUTES = 60;
+const DEFAULT_SLOT_MINUTES = 30;
 const DAYS_AHEAD = 21; // GHL's free-slots range cap is 31 days
 
 export class GhlConfigError extends Error {
@@ -161,9 +161,10 @@ export async function upsertContact(input: LeadFields): Promise<string> {
   // Optional custom fields — filled only when the GHL location has a contact
   // field with this exact name (labels mirror the /strategy-proposal/ form).
   const wanted: [string, string][] = [
+    ["Park Name", input.parkName],
     ["What Is Your Property Asset Type", input.assetType],
+    ["Number Of Sites", input.siteCount],
     ["Primary Objective", input.objective],
-    ["Estimated Monthly Marketing Spend", input.spend],
     ["Tell Us About Your Properties", input.message],
   ];
   const customFields: { id: string; fieldValue: string }[] = [];
@@ -181,8 +182,9 @@ export async function upsertContact(input: LeadFields): Promise<string> {
       lastName: input.lastName,
       email: input.email,
       phone: input.phone,
-      source: "falcon-ridge-digital landing page",
-      tags: ["website-booking", "strategy-call", `asset-${input.assetType.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`],
+      source: "falcon-ridge-digital rv park funnel",
+      ...(input.parkName ? { companyName: input.parkName } : {}),
+      tags: ["website-booking", "strategy-call", "rv-park-funnel", `asset-${input.assetType.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`],
       ...(customFields.length ? { customFields } : {}),
     }),
   });

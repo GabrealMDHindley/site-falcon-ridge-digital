@@ -6,10 +6,9 @@ import { motion } from "framer-motion";
 import HeroFallback from "./HeroFallback";
 import KineticText from "./KineticText";
 import Eyebrow from "./Eyebrow";
-import Magnetic from "./Magnetic";
-import TrackedLink from "./TrackedLink";
+import CtaButton from "./CtaButton";
 import { hasWebGL, prefersReducedMotion } from "@/lib/webgl";
-import { site, CTA_LABEL } from "@/data/site";
+import { site } from "@/data/site";
 
 const HeroScene = dynamic(() => import("./three/HeroScene"), {
   ssr: false,
@@ -80,7 +79,7 @@ export default function Hero() {
         }}
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-20 pt-40 sm:px-8 md:pb-28">
+      <div className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-20 pt-36 sm:px-8 md:pb-28">
         <motion.p
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -112,24 +111,10 @@ export default function Hero() {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: "easeOut", delay: 0.34 }}
-          className="mt-9 flex flex-wrap items-center gap-4"
+          className="mt-9 flex flex-col items-start gap-4"
         >
-          <Magnetic>
-            <TrackedLink
-              href="#book"
-              params={{ location: "hero" }}
-              className="inline-flex items-center gap-2 rounded-full bg-accent px-7 py-3.5 font-mono text-sm font-bold uppercase tracking-wide text-ground transition hover:bg-white"
-            >
-              {CTA_LABEL}
-              <span aria-hidden="true">&rarr;</span>
-            </TrackedLink>
-          </Magnetic>
-          <a
-            href="#offers"
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 px-7 py-3.5 text-sm font-medium text-ink transition hover:border-accent/60 hover:text-accent"
-          >
-            See the offers
-          </a>
+          <CtaButton location="hero" />
+          <p className="text-sm text-ink-dim">{site.trustLine}</p>
         </motion.div>
       </div>
     </section>

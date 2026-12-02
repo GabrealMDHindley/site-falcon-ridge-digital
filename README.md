@@ -1,4 +1,20 @@
-# Falcon Ridge Digital — site-falcon-ridge-digital
+# Falcon Ridge Digital: RV park consultation funnel
+
+> **Rebuilt 2026-12-02 as a direct one-pager for RV park and campground owners.**
+> No loading screen, no menu, no extra links. The only button is **Book Your Consultation**,
+> which scrolls to the on-page calendar (`#book`). Booking → `/confirmation` (Google Calendar
+> invite, text + email from the team, reminders). Copy rule from Bryce: no em dashes in visible copy.
+>
+> **Calendar modes:** GHL connected (`GHL_API_KEY`, `GHL_LOCATION_ID`, `GHL_CALENDAR_ID`) → live
+> GHL slots and real appointments. Not connected → the built-in weekday schedule (Mon to Fri,
+> 9 AM to 5 PM MT, 30 min) is shown; a booking is delivered to `GHL_WEBHOOK_URL` (or the other
+> webhooks) if set, otherwise the visitor is asked to call. Nothing is accepted and dropped.
+> GHL contact custom fields written when they exist: `Park Name`, `What Is Your Property Asset Type`,
+> `Number Of Sites`, `Primary Objective`, `Tell Us About Your Properties`. Tags: `website-booking`,
+> `strategy-call`, `rv-park-funnel`, `asset-<type>`.
+> Review the confirmation page without booking: `/confirmation?preview=1` (fires no conversion).
+> The older multi-section description below is kept for history.
+
 
 One-page landing site for [Falcon Ridge Digital](https://falconridgedigital.com), the
 real estate digital marketing agency for multifamily, RV parks, self storage, marinas

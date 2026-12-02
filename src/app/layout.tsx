@@ -3,7 +3,6 @@ import { Outfit, Sen, DM_Sans } from "next/font/google";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SmoothScroll from "@/components/SmoothScroll";
-import CustomCursor from "@/components/CustomCursor";
 import ScrollProgress from "@/components/ScrollProgress";
 import FieldBackdrop from "@/components/FieldBackdrop";
 import Analytics from "@/components/Analytics";
@@ -31,13 +30,13 @@ const dmSans = DM_Sans({
   weight: ["400", "500", "700"],
 });
 
-const TITLE = "Falcon Ridge Digital — Real Estate Digital Marketing Services";
+const TITLE = "More Direct Bookings for RV Parks | Falcon Ridge Digital";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
     default: TITLE,
-    template: "%s — Falcon Ridge Digital",
+    template: "%s | Falcon Ridge Digital",
   },
   description: site.description,
   alternates: { canonical: "/" },
@@ -81,19 +80,15 @@ const jsonLd = {
       description: site.description,
       parentOrganization: { "@id": `${site.mainSite}/#organization` },
       serviceType: [
-        "Marketing CRM & Lead Tracking",
-        "Performance Dashboards",
-        "Local SEO",
-        "Paid Ads Management",
-        "Organic SEO",
-        "Content Writing",
-        "Email / SMS Marketing",
-        "Conversion Rate Optimization",
+        "Conversion tracking and guest CRM",
+        "Local listings and Google Maps",
+        "Paid ads management",
+        "Email and SMS marketing",
       ],
       audience: {
         "@type": "BusinessAudience",
         audienceType:
-          "Owners and operators of multifamily, RV parks & resorts, self storage, marinas, mobile home communities, glamping, hotels and vacation rental groups",
+          "Owners and operators of RV parks, RV resorts and campgrounds",
       },
     },
   ],
@@ -114,7 +109,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <RouteTracker />
         <SmoothScroll />
         <ScrollProgress />
-        <CustomCursor />
         <div className="ambient-field" aria-hidden="true">
           <span className="ambient-blob ambient-blob-a" />
           <span className="ambient-blob ambient-blob-b" />
