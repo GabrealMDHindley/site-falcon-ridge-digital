@@ -20,7 +20,7 @@ One-page landing site for [Falcon Ridge Digital](https://falconridgedigital.com)
 real estate digital marketing agency for multifamily, RV parks, self storage, marinas
 and other rentable assets. Visitors learn the offers and book a strategy call.
 
-- **Live:** https://site-falcon-ridge-digital.vercel.app
+- **Live:** https://book.falconridgedigital.com
 - **Look & layout:** taken from the Train & Scale site (https://site.trainandscale.com,
   repo `GabrealMDHindley/site-train-and-scale`) at the user's request: same layout
   system, section rhythm, pill header, eyebrows, marquee, kinetic headlines, scroll
