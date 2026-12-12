@@ -21,7 +21,11 @@ export const site = {
   email: "help@falconridgedigital.com",
   phone: "(801) 900-6025",
   phoneHref: "tel:+18019006025",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://site-falcon-ridge-digital.vercel.app",
+  // Single source of truth for robots, sitemap, canonical, OG, and JSON-LD.
+  // NEXT_PUBLIC_SITE_URL may override (e.g. local); production needs no env var.
+  url:
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
+    "https://book.falconridgedigital.com",
   mainSite: "https://falconridgedigital.com",
   founder: "Bryce MacCabe",
   sisterCompany: { name: "Falcon Ridge Real Estate", url: "https://falconridgerealestate.com" },

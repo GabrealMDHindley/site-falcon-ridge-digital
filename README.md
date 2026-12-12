@@ -125,7 +125,7 @@ logged and never block the visitor.
 | `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` / `_BOOKED_LABEL` / `_CHECKOUT_LABEL` | conversion labels | from their Ads account | unset |
 | `NEXT_PUBLIC_UET_ID` | Microsoft Ads UET tag | `187243053` (on their live site) | unset |
 | `NEXT_PUBLIC_META_PIXEL_ID` | Meta Pixel | `1445433837205699` (on their live site) | unset |
-| `NEXT_PUBLIC_SITE_URL` | canonical URL for metadata/sitemap | `https://site-falcon-ridge-digital.vercel.app` (default) | unset |
+| `NEXT_PUBLIC_SITE_URL` | canonical URL for metadata/sitemap | `https://book.falconridgedigital.com` (default) | unset |
 | `NEXT_PUBLIC_BOOKING_TIMEZONE` / `_LABEL` | calendar timezone | `America/Denver` / `MT` (default) | unset |
 
 The IDs from their live site are listed as suggestions. They are left unset on
