@@ -8,7 +8,7 @@ import FieldBackdrop from "@/components/FieldBackdrop";
 import Analytics from "@/components/Analytics";
 import RouteTracker from "@/components/RouteTracker";
 import { site } from "@/data/site";
-import { SITE_URL, absoluteUrl } from "@/lib/siteUrl";
+import { SHARE_IMAGE, SITE_URL, absoluteUrl } from "@/lib/siteUrl";
 import "./globals.css";
 
 // Falcon Ridge Digital's brand fonts, as loaded by falconridgedigital.com:
@@ -47,11 +47,13 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: site.name,
     type: "website",
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: TITLE,
     description: site.description,
+    images: [SHARE_IMAGE],
   },
 };
 
