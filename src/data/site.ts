@@ -1,3 +1,5 @@
+import { SITE_URL } from "@/lib/siteUrl";
+
 // Central content for the RV park funnel (rebuilt 2026-12-02).
 //
 // Sources: Falcon Ridge Digital's own published wording on falconridgedigital.com
@@ -21,11 +23,8 @@ export const site = {
   email: "help@falconridgedigital.com",
   phone: "(801) 900-6025",
   phoneHref: "tel:+18019006025",
-  // Single source of truth for robots, sitemap, canonical, OG, and JSON-LD.
-  // NEXT_PUBLIC_SITE_URL may override (e.g. local); production needs no env var.
-  url:
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
-    "https://book.falconridgedigital.com",
+  // Public origin: src/lib/siteUrl.ts (not VERCEL_URL / NEXT_PUBLIC_SITE_URL).
+  url: SITE_URL,
   mainSite: "https://falconridgedigital.com",
   founder: "Bryce MacCabe",
   sisterCompany: { name: "Falcon Ridge Real Estate", url: "https://falconridgerealestate.com" },

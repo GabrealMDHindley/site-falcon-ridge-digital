@@ -8,6 +8,7 @@ import FieldBackdrop from "@/components/FieldBackdrop";
 import Analytics from "@/components/Analytics";
 import RouteTracker from "@/components/RouteTracker";
 import { site } from "@/data/site";
+import { SITE_URL, absoluteUrl } from "@/lib/siteUrl";
 import "./globals.css";
 
 // Falcon Ridge Digital's brand fonts, as loaded by falconridgedigital.com:
@@ -33,17 +34,17 @@ const dmSans = DM_Sans({
 const TITLE = "More Direct Bookings for RV Parks | Falcon Ridge Digital";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: TITLE,
     template: "%s | Falcon Ridge Digital",
   },
   description: site.description,
-  alternates: { canonical: "/" },
+  alternates: { canonical: SITE_URL },
   openGraph: {
     title: TITLE,
     description: site.description,
-    url: site.url,
+    url: SITE_URL,
     siteName: site.name,
     type: "website",
   },
@@ -64,7 +65,7 @@ const jsonLd = {
       "@id": `${site.mainSite}/#organization`,
       name: site.legalName,
       url: site.mainSite,
-      logo: `${site.url}/brand/logo.png`,
+      logo: absoluteUrl("/brand/logo.png"),
       email: site.email,
       telephone: "+1-801-900-6025",
       founder: { "@type": "Person", name: site.founder },
@@ -73,8 +74,8 @@ const jsonLd = {
     {
       "@type": "ProfessionalService",
       name: site.legalName,
-      url: site.url,
-      image: `${site.url}/brand/logo.png`,
+      url: SITE_URL,
+      image: absoluteUrl("/brand/logo.png"),
       email: site.email,
       telephone: "+1-801-900-6025",
       description: site.description,
