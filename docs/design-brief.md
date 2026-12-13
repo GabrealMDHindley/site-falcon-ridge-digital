@@ -162,5 +162,5 @@ recolored logo. No tracking traffic into the client's accounts without approval.
    on their GTM / UET / Meta IDs for this site.
 10. **Videos**: Vimeo IDs for the VSL and the confirmation video (scripts are being
     written by session B).
-11. **Domain**: the site runs on the Vercel default URL. Point a domain at it (e.g. a
-    subdomain of falconridgedigital.com) and set `NEXT_PUBLIC_SITE_URL`.
+11. **Domain**: public origin is hardcoded in `src/lib/siteUrl.ts` as
+    `https://book.falconridgedigital.com`. Do not set `NEXT_PUBLIC_SITE_URL`.
