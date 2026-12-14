@@ -210,7 +210,7 @@ export default function PrivacyPage() {
           checkbox or yes/no question, unchecked or unanswered by default, that lets you agree to receive calls and text
           messages from Falcon Ridge Digital at the number you provide, including calls or texts made with an automated
           system or an AI-generated
-          voice. Consent is not a condition of purchase. If you check the box, we keep a record that you gave consent,
+          voice. Consent is not a condition of purchase. If you check the box or answer yes, we keep a record that you gave consent,
           the date and time, the consent wording you agreed to, and the form you used. You can withdraw consent at any
           time by replying STOP to a text, telling us during a call, or emailing {site.email}. We will only send
           marketing calls or texts to people who have given this consent.
