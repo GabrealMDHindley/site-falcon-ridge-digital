@@ -37,7 +37,7 @@ const PRIVACY_RESPONSE_DAYS = "30";
  * which removes the sentence "We may also upload ... leave them out." and changes
  * section 6 to cover only the Meta Pixel.
  */
-const CUSTOM_AUDIENCES_APPROVED = true;
+const CUSTOM_AUDIENCES_APPROVED = false;
 
 /**
  * Client Ops' PR #3 (branch interim/ghl-booking-widget) replaces the booking form
@@ -166,7 +166,7 @@ export default function PrivacyPage() {
           phone number (Meta may fill these in from your Facebook or Instagram profile), your park or business name, and
           your answers to our questions: whether you own or manage an RV park or campground, how many sites your park
           has, and how most of your bookings come in today. We also receive details about the ad and form you responded
-          to, such as the ad, campaign and form names.{" "}
+          to, such as the ad, ad set, campaign and form names.{" "}
           <Slot value={PRIVACY_PENDING.metaLeadFormQuestionsMatchBuiltForm} />
         </p>
         {BOOKING_VIA_GHL_WIDGET ? (
@@ -184,6 +184,12 @@ export default function PrivacyPage() {
             you choose to tell us in the notes field, and the date and time you book.
           </p>
         )}
+        <p className={p}>
+          If you submit one of our lead forms on Facebook or Instagram, Meta sends your answers to us through its Lead
+          Ads integration, together with the names of the ad, ad set, campaign and form you responded to. They go
+          straight into our customer-relationship system, HighLevel (LeadConnector), which stores lead and booking
+          details for us. Meta handles the information you enter on its platforms under Meta&rsquo;s own Privacy Policy.
+        </p>
         <p className={p}>
           <strong className="font-semibold text-ink">Technical information:</strong> when you visit this site, our
           hosting provider and Meta&rsquo;s pixel may collect technical data such as your IP address, browser and device
@@ -204,10 +210,20 @@ export default function PrivacyPage() {
           <li>measure how our ads and this site perform, and improve them.</li>
         </ul>
         <p className={p}>
-          <strong className="font-semibold text-ink">Texts:</strong> we send text messages only if you have agreed to
-          receive them. Message frequency varies. Message and data rates may apply. Reply <strong className="font-semibold text-ink">STOP</strong> to
-          opt out at any time, or <strong className="font-semibold text-ink">HELP</strong> for help. Agreeing to receive
-          texts is not a condition of buying anything from us.
+          <strong className="font-semibold text-ink">Call and text consent:</strong> Our lead forms include an optional
+          checkbox, unchecked by default, that lets you agree to receive calls and text messages from Falcon Ridge
+          Digital at the number you provide, including calls or texts made with an automated system or an AI-generated
+          voice. Consent is not a condition of purchase. If you check the box, we keep a record that you gave consent,
+          the date and time, the consent wording you agreed to, and the form you used. You can withdraw consent at any
+          time by replying STOP to a text, telling us during a call, or emailing {site.email}. We will only send
+          marketing calls or texts to people who have given this consent.
+        </p>
+        <p className={p}>
+          <strong className="font-semibold text-ink">Texts:</strong> We send transactional texts about your booking, and
+          marketing texts only if you gave the consent described above. Message frequency varies. Message and data rates
+          may apply. Reply <strong className="font-semibold text-ink">STOP</strong> to opt out at any time, or{" "}
+          <strong className="font-semibold text-ink">HELP</strong> for help. Agreeing to receive texts is not a condition
+          of buying anything from us.
         </p>
         <p className={p}>We may also use information to comply with the law and to protect our rights.</p>
 
@@ -317,11 +333,19 @@ export default function PrivacyPage() {
             ? ", and email addresses through the custom audiences described in section 4"
             : ""}
           . Some laws, including California&rsquo;s, call this &apos;sharing&apos; for cross-context behavioral
-          advertising. To opt out, email {site.email}
-          {CUSTOM_AUDIENCES_APPROVED
-            ? " and we will remove you from our custom audiences and stop including your email in future uploads"
-            : ""}
-          . You can also limit ads through your Meta ad settings and block or clear cookies in your browser.
+          advertising.{" "}
+          {CUSTOM_AUDIENCES_APPROVED ? (
+            <>
+              To opt out, email {site.email} and we will remove you from our custom audiences and stop including your
+              email in future uploads. You can also limit ads through your Meta ad settings and block or clear cookies
+              in your browser.
+            </>
+          ) : (
+            <>
+              To opt out, limit ads through your Meta ad settings, block or clear cookies in your browser, and email{" "}
+              {site.email}.
+            </>
+          )}
         </p>
 
         <h2 className={h2}>7. Your choices and rights</h2>
