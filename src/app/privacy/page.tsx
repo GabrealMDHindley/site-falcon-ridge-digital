@@ -7,7 +7,6 @@ import { SHARE_IMAGE, absoluteUrl } from "@/lib/siteUrl";
  *
  * Web Dev notes (do not render on the page; do not fill these in from the repo):
  * - Confirm whether GHL calendar mode is live today vs webhook mode.
- * - No HighLevel chat widget / leadconnector / msgsndr browser script is in this repo.
  * - Confirm server logging and any UTM or referrer data stored with a booking.
  * - Confirm Vercel as the hosting provider named in section 3.
  * - Add any other analytics or ad tags if they are turned on (for example Google Tag Manager, Google Analytics, Google Ads, Microsoft Ads).
@@ -32,7 +31,23 @@ const PRIVACY_EFFECTIVE_DATE: string | null = null;
 
 const PRIVACY_RETENTION_PERIOD = "24 months";
 const PRIVACY_RESPONSE_DAYS = "30";
-const PRIVACY_OFFER_NAME = "free strategy audit";
+
+/**
+ * If Ads and the captain or Bryce don't approve email custom audiences, set it to false,
+ * which removes the sentence "We may also upload ... leave them out." and changes
+ * section 6 to cover only the Meta Pixel.
+ */
+const CUSTOM_AUDIENCES_APPROVED = true;
+
+/**
+ * Client Ops' PR #3 (branch interim/ghl-booking-widget) replaces the booking form
+ * with HighLevel's embedded calendar; set this to false if PR #3 doesn't merge.
+ */
+const BOOKING_VIA_GHL_WIDGET = true;
+
+// The frd_booked cookie text (section 4) and the CRM error-log sentence (section 8)
+// stay in both booking modes while /api/book is still deployed. Remove both once
+// the old form route is deleted.
 
 const TITLE = "Privacy Policy: Booking Site and Lead Forms";
 const DESCRIPTION =
@@ -69,6 +84,19 @@ function ToConfirm() {
 function Slot({ value }: { value: string | null }) {
   const trimmed = value?.trim() ?? "";
   return trimmed ? <>{trimmed}</> : <ToConfirm />;
+}
+
+function HighLevelPrivacyLink() {
+  return (
+    <a
+      href="https://www.gohighlevel.com/privacy-policy"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-accent underline-offset-2 hover:underline"
+    >
+      HighLevel&rsquo;s privacy policy
+    </a>
+  );
 }
 
 const h2 = "mt-12 font-display text-2xl font-semibold text-ink sm:text-3xl";
@@ -141,11 +169,21 @@ export default function PrivacyPage() {
           to, such as the ad, campaign and form names.{" "}
           <Slot value={PRIVACY_PENDING.metaLeadFormQuestionsMatchBuiltForm} />
         </p>
-        <p className={p}>
-          <strong className="font-semibold text-ink">From the booking form on this site:</strong> your first and last
-          name, email address, mobile phone number, park name, property type, number of sites, your main goal, anything
-          you choose to tell us in the notes field, and the date and time you book.
-        </p>
+        {BOOKING_VIA_GHL_WIDGET ? (
+          <p className={p}>
+            When you book a consultation, you enter your name, email address and phone number into a scheduling calendar
+            provided by HighLevel (LeadConnector), our scheduling and customer-relationship provider, which is embedded
+            on this page. HighLevel collects that information for us and stores it in our account so we can confirm and
+            manage your appointment. Our own website server does not receive or store it. HighLevel&rsquo;s calendar may
+            set its own cookies or similar technologies to work, as described in <HighLevelPrivacyLink />.
+          </p>
+        ) : (
+          <p className={p}>
+            <strong className="font-semibold text-ink">From the booking form on this site:</strong> your first and last
+            name, email address, mobile phone number, park name, property type, number of sites, your main goal, anything
+            you choose to tell us in the notes field, and the date and time you book.
+          </p>
+        )}
         <p className={p}>
           <strong className="font-semibold text-ink">Technical information:</strong> when you visit this site, our
           hosting provider and Meta&rsquo;s pixel may collect technical data such as your IP address, browser and device
@@ -158,7 +196,9 @@ export default function PrivacyPage() {
         <ul className={ul}>
           <li>respond to your request;</li>
           <li>
-            schedule, confirm and hold your {PRIVACY_OFFER_NAME}, and send reminders and follow-ups about it;
+            schedule, confirm and hold{" "}
+            {BOOKING_VIA_GHL_WIDGET ? "a consultation" : "a consultation (our free strategy audit)"}, and send reminders
+            and follow-ups about it;
           </li>
           <li>follow up with you by email or phone about our services; and</li>
           <li>measure how our ads and this site perform, and improve them.</li>
@@ -220,14 +260,31 @@ export default function PrivacyPage() {
             </strong>{" "}
             set after you book, so the confirmation page can be shown to you. It expires after 30 minutes.
           </li>
-          <li>
-            <strong className="font-semibold text-ink">The Meta Pixel:</strong> a tool from Meta that uses cookies and
-            similar technology to tell us which ads and pages lead to bookings, and to help us show ads to people on
-            Facebook and Instagram. Meta may combine this with information it already has about you. We also use the Meta
-            Pixel and lead information for retargeting and custom audiences on Meta, so we can show our ads to people who
-            visited this site or contacted us.
-          </li>
         </ul>
+        <p className={p}>
+          We use the Meta Pixel on this site. It lets Meta, and us, see that a browser visited pages here or booked a
+          call, so we can measure our ads and show them to people who visited this site.
+          {CUSTOM_AUDIENCES_APPROVED ? (
+            <>
+              {" "}
+              We may also upload the email addresses of people who contact us to Meta to build custom audiences. Meta
+              matches them in hashed form, so we can show our ads to people who have already contacted us, or leave them
+              out.
+            </>
+          ) : null}{" "}
+          We never upload phone numbers, mobile information or text consent data to Meta or anyone else for marketing.
+          Meta&rsquo;s own use of this data is covered by Meta&rsquo;s Privacy Policy.{" "}
+          {BOOKING_VIA_GHL_WIDGET ? (
+            <>
+              Our booking page also embeds HighLevel&rsquo;s scheduling calendar, which may set its own cookies, as
+              described in <HighLevelPrivacyLink />. Apart from the Meta Pixel and that calendar, we do not currently use
+              other advertising or analytics tags.
+            </>
+          ) : (
+            <>We do not currently use other advertising or analytics tags on this site.</>
+          )}{" "}
+          If we add any, such as Google or Microsoft ad tags, we will update this policy first.
+        </p>
         <p className={p}>
           <strong className="font-semibold text-ink">Do Not Track:</strong> Some browsers send a &quot;Do Not Track&quot;
           signal. There is no common standard for how sites should respond to these signals, and this site does not
@@ -254,9 +311,17 @@ export default function PrivacyPage() {
 
         <h2 className={h2}>6. We don&rsquo;t sell your data</h2>
         <p className={p}>
-          We do not sell your personal information. We use the Meta Pixel and lead information to show our ads to people
-          who visited this site or contacted us, and to build custom audiences on Meta for retargeting. You can opt out
-          through your Meta ad settings, your browser cookie controls, or by emailing {site.email}.
+          We do not sell your personal information. We do share limited information with Meta for advertising: browsing
+          activity on this site through the Meta Pixel
+          {CUSTOM_AUDIENCES_APPROVED
+            ? ", and email addresses through the custom audiences described in section 4"
+            : ""}
+          . Some laws, including California&rsquo;s, call this &apos;sharing&apos; for cross-context behavioral
+          advertising. To opt out, email {site.email}
+          {CUSTOM_AUDIENCES_APPROVED
+            ? " and we will remove you from our custom audiences and stop including your email in future uploads"
+            : ""}
+          . You can also limit ads through your Meta ad settings and block or clear cookies in your browser.
         </p>
 
         <h2 className={h2}>7. Your choices and rights</h2>
@@ -289,6 +354,10 @@ export default function PrivacyPage() {
         <p className={p}>
           We use reasonable measures to protect personal information, such as limiting access to the people and providers
           who need it. No system is completely secure, so we cannot guarantee security.
+        </p>
+        <p className={p}>
+          If a booking fails, our server error log may briefly record part of the response from our CRM provider, which
+          can include your contact details. We keep these logs only as long as needed to fix errors.
         </p>
 
         <h2 className={h2}>9. Children</h2>
