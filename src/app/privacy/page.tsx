@@ -231,6 +231,15 @@ export default function PrivacyPage() {
           time by replying STOP to a text, telling us during a call, or emailing {site.email}. We will only send
           marketing calls or texts to people who have given this consent.
         </p>
+        <p className={p}>The consent wording on our lead forms reads:</p>
+        <blockquote className="mt-4 border-l-2 border-accent/60 bg-white/[0.04] px-4 py-3 text-base leading-relaxed text-ink-dim">
+          By checking this box, I agree that Falcon Ridge Digital may call and text me at the phone number I provided,
+          including calls that use an automated system or an AI-generated or artificial voice, and texts sent with
+          automated technology, about my strategy audit request and Falcon Ridge Digital&apos;s marketing services.
+          Consent is not a condition of any purchase or of submitting this form. Message frequency varies. Message and
+          data rates may apply. Reply STOP to opt out or HELP for help; you can also say &quot;stop&quot; on a call or
+          email {site.email}. See our Privacy Policy (<a href="https://book.falconridgedigital.com/privacy" className="break-all text-accent underline-offset-2 hover:underline">https://book.falconridgedigital.com/privacy</a>) and Terms (<a href="https://falconridgedigital.com/terms-conditions/" target="_blank" rel="noopener noreferrer" className="break-all text-accent underline-offset-2 hover:underline">https://falconridgedigital.com/terms-conditions/</a>).
+        </blockquote>
         <p className={p}>
           <strong className="font-semibold text-ink">Texts:</strong> We send transactional texts about your booking, and
           marketing texts only if you gave the consent described above. Message frequency varies. Message and data rates
