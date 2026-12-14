@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { site } from "@/data/site";
 
 // Minimal footer: contact and the legal pages ad platforms expect to find.
@@ -9,11 +10,19 @@ export default function Footer() {
         {site.email}
       </p>
       <p className="mt-3 flex justify-center gap-5">
-        {site.legal.map((l) => (
-          <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-            {l.label}
-          </a>
-        ))}
+        {site.legal.map((l) => {
+          const internal = l.href.startsWith("/");
+          const className = "underline-offset-2 hover:underline";
+          return internal ? (
+            <Link key={l.href} href={l.href} className={className}>
+              {l.label}
+            </Link>
+          ) : (
+            <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className={className}>
+              {l.label}
+            </a>
+          );
+        })}
       </p>
       <p className="mx-auto mt-4 max-w-2xl text-[11px] leading-relaxed text-ink-dim/60">
         This site is not part of the Facebook website or Facebook Inc. It is not endorsed by Facebook in any way.
