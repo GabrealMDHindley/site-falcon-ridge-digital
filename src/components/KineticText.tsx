@@ -56,8 +56,10 @@ export default function KineticText({
       {words.map((word, i) => (
         <span key={i}>
           {/* Clip the 3D/blur overflow so words cannot paint into the
-              following cards (FAQ, calendar) while they rotate up. */}
-          <span className="inline-block overflow-hidden align-bottom pb-[0.18em] -mb-[0.06em]">
+              following cards (FAQ, calendar) while they rotate up.
+              Equal padding and negative margin cancel, so settled line
+              boxes match the reduced-motion path. */}
+          <span className="inline-block overflow-hidden align-bottom py-[0.18em] -my-[0.18em]">
             <motion.span
               className={`inline-block${isKey(word) ? " key-phrase" : ""}`}
               style={{ transformOrigin: "50% 100%", willChange: "transform, opacity, filter" }}
