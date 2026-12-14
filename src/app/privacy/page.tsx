@@ -12,20 +12,6 @@ import { SHARE_IMAGE, absoluteUrl } from "@/lib/siteUrl";
  * - Add any other analytics or ad tags if they are turned on (for example Google Tag Manager, Google Analytics, Google Ads, Microsoft Ads).
  * - Confirm whether texts are sent today.
  */
-const PRIVACY_PENDING = {
-  /** "Falcon Ridge Digital, LLC" or "Falcon Ridge Digital LLC". State of formation is also unconfirmed. */
-  entityName: null as string | null,
-  /** Public postal address. */
-  postalAddress: null as string | null,
-  /** Whether the Meta Lead Ads form questions in this policy match the form that is built. */
-  metaLeadFormQuestionsMatchBuiltForm: null as string | null,
-  /**
-   * Any email delivery service, phone or texting provider, or other tool that
-   * receives lead data. Fill in only from a named service in the code.
-   */
-  otherLeadDataRecipients: null as string | null,
-};
-
 /** Set on the merge day. Until then the page renders [TO CONFIRM]. */
 const PRIVACY_EFFECTIVE_DATE: string | null = null;
 
@@ -129,9 +115,8 @@ export default function PrivacyPage() {
 
         <h2 className={h2}>1. Who we are</h2>
         <p className={p}>
-          This policy is from <Slot value={PRIVACY_PENDING.entityName} />, doing business as Falcon Ridge Digital
-          (&quot;Falcon Ridge Digital,&quot; &quot;we,&quot; &quot;us&quot;). We provide marketing services to RV park and
-          campground owners and operators.
+          This policy is from Falcon Ridge Digital (&quot;we,&quot; &quot;us&quot;). We provide marketing services to RV
+          park and campground owners and operators.
         </p>
         <p className={p}>Contact us:</p>
         <ul className={ul}>
@@ -146,9 +131,6 @@ export default function PrivacyPage() {
             <a href={site.phoneHref} className="text-accent underline-offset-2 hover:underline">
               {site.phone}
             </a>
-          </li>
-          <li>
-            Mail: <Slot value={PRIVACY_PENDING.postalAddress} />
           </li>
         </ul>
 
@@ -176,19 +158,20 @@ export default function PrivacyPage() {
         <h3 className={h3}>What we collect</h3>
         <p className={p}>
           <strong className="font-semibold text-ink">From Meta Lead Ads forms:</strong> your full name, email address and
-          phone number (Meta may fill these in from your Facebook or Instagram profile), your park or business name, and
-          your answers to our questions: whether you own or manage an RV park or campground, how many sites your park
-          has, and how most of your bookings come in today. We also receive details about the ad and form you responded
-          to, such as the ad, ad set, campaign and form names.{" "}
-          <Slot value={PRIVACY_PENDING.metaLeadFormQuestionsMatchBuiltForm} />
+          phone number (Meta may fill these in from your Facebook or Instagram profile), your park or business name, your
+          state or ZIP code, and your answers to our questions: whether you own or manage an RV park or campground, how
+          many sites your park has, and how most of your bookings come in today. We also receive details about the ad
+          and form you responded to, such as the ad, ad set, campaign and form names.
         </p>
         {BOOKING_VIA_GHL_WIDGET ? (
           <p className={p}>
-            When you book a consultation, you enter your name, email address and phone number into a scheduling calendar
-            provided by HighLevel (LeadConnector), our scheduling and customer-relationship provider, which is embedded
-            on this page. HighLevel collects that information for us and stores it in our account so we can confirm and
-            manage your appointment. Our own website server does not receive or store it. See section 4 for the usage
-            information HighLevel&rsquo;s calendar collects.
+            When you book a consultation, you enter your first and last name, phone number and email address, and
+            optionally your state, postal code and any additional information, into a scheduling calendar provided by
+            HighLevel (LeadConnector), our scheduling and customer-relationship provider, which is embedded on this page.
+            We also record whether you checked the optional box agreeing to calls and texts. HighLevel collects that
+            information for us and stores it in our account so we can confirm and manage your appointment. Our own
+            website server does not receive or store it. See section 4 for the usage information HighLevel&rsquo;s
+            calendar collects.
           </p>
         ) : (
           <p className={p}>
@@ -224,8 +207,9 @@ export default function PrivacyPage() {
         </ul>
         <p className={p}>
           <strong className="font-semibold text-ink">Call and text consent:</strong> Our lead forms include an optional
-          checkbox, unchecked by default, that lets you agree to receive calls and text messages from Falcon Ridge
-          Digital at the number you provide, including calls or texts made with an automated system or an AI-generated
+          checkbox or yes/no question, unchecked or unanswered by default, that lets you agree to receive calls and text
+          messages from Falcon Ridge Digital at the number you provide, including calls or texts made with an automated
+          system or an AI-generated
           voice. Consent is not a condition of purchase. If you check the box, we keep a record that you gave consent,
           the date and time, the consent wording you agreed to, and the form you used. You can withdraw consent at any
           time by replying STOP to a text, telling us during a call, or emailing {site.email}. We will only send
@@ -247,6 +231,12 @@ export default function PrivacyPage() {
           <strong className="font-semibold text-ink">HELP</strong> for help. Agreeing to receive texts is not a condition
           of buying anything from us.
         </p>
+        <p className={p}>
+          <strong className="font-semibold text-ink">Call recording:</strong> Calls with Falcon Ridge Digital, including
+          calls with our AI assistant, may be recorded or transcribed for quality and follow-up. If a call is recorded,
+          we will tell you at the start of the call. If you do not want the call recorded, tell us and we will end the
+          call, and a member of our team will call you back.
+        </p>
         <p className={p}>We may also use information to comply with the law and to protect our rights.</p>
 
         <h3 className={h3}>Who we share it with</h3>
@@ -265,9 +255,6 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-semibold text-ink">Vercel:</strong> the company that hosts this booking site.
-          </li>
-          <li>
-            <Slot value={PRIVACY_PENDING.otherLeadDataRecipients} />
           </li>
         </ul>
         <p className={p}>
@@ -438,9 +425,6 @@ export default function PrivacyPage() {
             <a href={site.phoneHref} className="text-accent underline-offset-2 hover:underline">
               {site.phone}
             </a>
-          </li>
-          <li>
-            Mail: <Slot value={PRIVACY_PENDING.postalAddress} />
           </li>
         </ul>
       </article>
