@@ -12,8 +12,8 @@ import { SHARE_IMAGE, absoluteUrl } from "@/lib/siteUrl";
  * - Add any other analytics or ad tags if they are turned on (for example Google Tag Manager, Google Analytics, Google Ads, Microsoft Ads).
  * - Confirm whether texts are sent today.
  */
-/** Set on the merge day. Until then the page renders [TO CONFIRM]. */
-const PRIVACY_EFFECTIVE_DATE: string | null = null;
+/** Publish date for this policy; set on merge day. */
+const PRIVACY_EFFECTIVE_DATE: string | null = "December 14, 2026";
 
 const PRIVACY_RETENTION_PERIOD = "24 months";
 const PRIVACY_RESPONSE_DAYS = "30";
