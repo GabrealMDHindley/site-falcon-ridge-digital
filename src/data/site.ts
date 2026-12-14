@@ -34,7 +34,7 @@ export const site = {
     { label: "LinkedIn", href: "https://www.linkedin.com/company/falcon-ridge-digital/" },
   ],
   legal: [
-    { label: "Privacy Policy", href: "https://falconridgedigital.com/privacy-policy/" },
+    { label: "Privacy Policy", href: "/privacy" },
     { label: "Terms & Conditions", href: "https://falconridgedigital.com/terms-conditions/" },
   ],
 } as const;
