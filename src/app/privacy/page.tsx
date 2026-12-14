@@ -99,6 +99,19 @@ function HighLevelPrivacyLink() {
   );
 }
 
+function CloudflarePrivacyLink() {
+  return (
+    <a
+      href="https://www.cloudflare.com/privacypolicy/"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-accent underline-offset-2 hover:underline"
+    >
+      Cloudflare&rsquo;s privacy policy
+    </a>
+  );
+}
+
 const h2 = "mt-12 font-display text-2xl font-semibold text-ink sm:text-3xl";
 const h3 = "mt-8 font-display text-xl font-semibold text-ink";
 const p = "mt-4 text-base leading-relaxed text-ink-dim";
@@ -174,8 +187,8 @@ export default function PrivacyPage() {
             When you book a consultation, you enter your name, email address and phone number into a scheduling calendar
             provided by HighLevel (LeadConnector), our scheduling and customer-relationship provider, which is embedded
             on this page. HighLevel collects that information for us and stores it in our account so we can confirm and
-            manage your appointment. Our own website server does not receive or store it. HighLevel&rsquo;s calendar may
-            set its own cookies or similar technologies to work, as described in <HighLevelPrivacyLink />.
+            manage your appointment. Our own website server does not receive or store it. See section 4 for the usage
+            information HighLevel&rsquo;s calendar collects.
           </p>
         ) : (
           <p className={p}>
@@ -292,9 +305,14 @@ export default function PrivacyPage() {
           Meta&rsquo;s own use of this data is covered by Meta&rsquo;s Privacy Policy.{" "}
           {BOOKING_VIA_GHL_WIDGET ? (
             <>
-              Our booking page also embeds HighLevel&rsquo;s scheduling calendar, which may set its own cookies, as
-              described in <HighLevelPrivacyLink />. Apart from the Meta Pixel and that calendar, we do not currently use
-              other advertising or analytics tags.
+              Our booking calendar is provided by HighLevel. When you use it, HighLevel collects usage information for
+              us, such as how you reached the page (referring site and campaign tags), the steps you take in the booking
+              form, your browser, operating system and device type, and an identifier stored in your browser&rsquo;s
+              local storage. HighLevel uses this to run the calendar and give us booking analytics, not to show you ads.
+              The calendar also uses Cloudflare Turnstile to check that bookings come from real people, which may process
+              your IP address and browser information under <CloudflarePrivacyLink />. <HighLevelPrivacyLink /> describes
+              its practices. Apart from the Meta Pixel and that calendar, we do not currently use other advertising or
+              analytics tags.
             </>
           ) : (
             <>We do not currently use other advertising or analytics tags on this site.</>
