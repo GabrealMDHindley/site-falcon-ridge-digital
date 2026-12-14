@@ -13,7 +13,7 @@ import { SHARE_IMAGE, absoluteUrl } from "@/lib/siteUrl";
  * - Add any other analytics or ad tags if they are turned on (for example Google Tag Manager, Google Analytics, Google Ads, Microsoft Ads).
  * - Confirm whether texts are sent today.
  */
-export const PRIVACY_PENDING = {
+const PRIVACY_PENDING = {
   /** "Falcon Ridge Digital, LLC" or "Falcon Ridge Digital LLC". State of formation is also unconfirmed. */
   entityName: null as string | null,
   /** Public postal address. */
@@ -28,7 +28,7 @@ export const PRIVACY_PENDING = {
 };
 
 /** Set on the merge day. Until then the page renders [TO CONFIRM]. */
-export const PRIVACY_EFFECTIVE_DATE: string | null = null;
+const PRIVACY_EFFECTIVE_DATE: string | null = null;
 
 const PRIVACY_RETENTION_PERIOD = "24 months";
 const PRIVACY_RESPONSE_DAYS = "30";
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: absoluteUrl("/privacy") },
   openGraph: {
-    title: TITLE,
+    title: `${TITLE} | Falcon Ridge Digital`,
     description: DESCRIPTION,
     url: absoluteUrl("/privacy"),
     siteName: site.name,
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: TITLE,
+    title: `${TITLE} | Falcon Ridge Digital`,
     description: DESCRIPTION,
     images: [SHARE_IMAGE],
   },
@@ -81,7 +81,7 @@ export default function PrivacyPage() {
     <section className="px-6 pb-24 pt-36 sm:px-8 md:pb-32">
       <article className="mx-auto max-w-3xl">
         <h1 className="text-balance font-display text-4xl font-medium leading-tight sm:text-5xl">{TITLE}</h1>
-        <p className={`${p} font-medium text-ink`}>
+        <p className="mt-4 text-base font-medium leading-relaxed text-ink">
           <strong className="font-semibold text-ink">Effective date: </strong>
           <Slot value={PRIVACY_EFFECTIVE_DATE} />
         </p>
@@ -123,7 +123,7 @@ export default function PrivacyPage() {
             href="https://falconridgedigital.com/privacy-policy/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-accent underline-offset-2 hover:underline"
+            className="break-all text-accent underline-offset-2 hover:underline"
           >
             https://falconridgedigital.com/privacy-policy/
           </a>
