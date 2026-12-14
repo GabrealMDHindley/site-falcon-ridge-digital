@@ -7,7 +7,7 @@ const card = "glass-card h-full p-6 sm:p-7";
 
 export function Problem() {
   return (
-    <section className="border-b border-white/5 py-20 sm:py-28">
+    <section className="relative overflow-x-clip border-b border-white/5 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <SectionHeading eyebrow={problem.eyebrow} title={problem.title} description={problem.body} />
         <div className="mt-12 grid gap-5 md:grid-cols-3">
@@ -28,7 +28,7 @@ export function Problem() {
 
 export function Offer() {
   return (
-    <section className="border-b border-white/5 py-20 sm:py-28">
+    <section className="relative overflow-x-clip border-b border-white/5 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <SectionHeading eyebrow={offer.eyebrow} title={offer.title} description={offer.body} />
         <div className="mt-12 grid gap-5 sm:grid-cols-2">
@@ -54,7 +54,7 @@ export function Offer() {
 
 export function Steps() {
   return (
-    <section className="border-b border-white/5 py-20 sm:py-28">
+    <section className="relative overflow-x-clip border-b border-white/5 py-20 sm:py-28">
       <div className="mx-auto max-w-5xl px-6 sm:px-8">
         <SectionHeading eyebrow="How it works" title="Three steps to more direct bookings." />
         <ol className="mt-12 grid gap-5 md:grid-cols-3">
@@ -75,7 +75,7 @@ export function Steps() {
 
 export function Proof() {
   return (
-    <section className="border-b border-white/5 py-20 sm:py-28">
+    <section className="relative overflow-x-clip border-b border-white/5 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <SectionHeading eyebrow={proof.eyebrow} title={proof.title} description={proof.body} />
         <div className="mt-12 grid grid-cols-2 gap-5 md:grid-cols-4">
@@ -101,7 +101,7 @@ export function Proof() {
 
 export function Faq() {
   return (
-    <section className="border-b border-white/5 py-20 sm:py-28">
+    <section className="relative overflow-x-clip border-b border-white/5 py-20 sm:py-28">
       <div className="mx-auto max-w-3xl px-6 sm:px-8">
         <SectionHeading eyebrow="Questions" title="What owners ask us first." />
         <dl className="mt-12 space-y-4">

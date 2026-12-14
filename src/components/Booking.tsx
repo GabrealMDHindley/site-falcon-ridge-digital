@@ -12,7 +12,7 @@ import { ghlConfigured } from "@/lib/ghl";
 export default function Booking() {
   const useWidget = !ghlConfigured();
   return (
-    <section id="book" className="scroll-mt-6 py-20 sm:py-28">
+    <section id="book" className="relative overflow-x-clip scroll-mt-6 py-20 sm:py-28">
       <div className="mx-auto max-w-4xl px-6 sm:px-8">
         <SectionHeading
           eyebrow="Book your consultation"

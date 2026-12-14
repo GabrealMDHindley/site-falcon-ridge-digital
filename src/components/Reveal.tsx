@@ -21,7 +21,7 @@ export default function Reveal({
       whileInView={
         reduce ? undefined : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
       }
-      viewport={{ once: true, margin: "-10% 0px -10% 0px" }}
+      viewport={{ once: true, margin: "0px 0px -8% 0px" }}
       transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1], delay }}
       className={className}
     >
