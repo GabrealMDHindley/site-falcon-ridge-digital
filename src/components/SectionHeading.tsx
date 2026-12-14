@@ -12,14 +12,14 @@ export default function SectionHeading({
   description?: string;
 }) {
   return (
-    <div className="mx-auto max-w-2xl text-center">
-      <p className="mb-4 font-mono text-xs uppercase tracking-[0.28em] text-accent-deep">
+    <div className="relative z-10 mx-auto max-w-2xl overflow-x-clip text-center">
+      <p className="mb-4 overflow-x-clip font-mono text-xs uppercase tracking-[0.28em] text-accent-deep">
         <Eyebrow text={eyebrow} />
       </p>
       <KineticText
         as="h2"
         text={title}
-        className="text-balance font-display text-3xl font-medium leading-tight sm:text-4xl md:text-5xl"
+        className="overflow-clip text-balance font-display text-3xl font-medium leading-tight sm:text-4xl md:text-5xl"
       />
       {description && (
         <Reveal delay={0.25}>
