@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { site } from "@/data/site";
 import { TIMEZONE_LABEL, BUSINESS_TIMEZONE, type Availability } from "@/lib/booking";
 import { track } from "@/lib/track";
+import { storeEventIds } from "@/lib/meta-events";
 import QualifierFields from "./QualifierFields";
 
 type Status = "idle" | "sending" | "error";
@@ -96,16 +97,19 @@ export default function BookingForm() {
     e.preventDefault();
     if (!startTime) return;
     const data = Object.fromEntries(new FormData(e.currentTarget).entries());
+    const leadId = crypto.randomUUID();
+    const schedId = crypto.randomUUID();
+    storeEventIds(leadId, schedId);
     setStatus("sending");
     setErrorMsg("");
     try {
       const res = await fetch("/api/book", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, startTime }),
+        body: JSON.stringify({ ...data, startTime, eventIds: { lead: leadId, schedule: schedId } }),
       });
       if (res.ok) {
-        track("lead", { location: "booking-calendar" });
+        track("lead", { location: "booking-calendar", eventID: leadId });
         router.push("/confirmation");
         return;
       }
