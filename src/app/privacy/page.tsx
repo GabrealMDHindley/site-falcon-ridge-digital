@@ -12,8 +12,11 @@ import { SHARE_IMAGE, absoluteUrl } from "@/lib/siteUrl";
  * - Add any other analytics or ad tags if they are turned on (for example Google Tag Manager, Google Analytics, Google Ads, Microsoft Ads).
  * - Confirm whether texts are sent today.
  */
-/** Publish date for this policy; set on merge day. */
-const PRIVACY_EFFECTIVE_DATE: string | null = "December 14, 2026";
+/**
+ * PRIVACY_EFFECTIVE_DATE is the policy's published effective date.
+ * It must equal the merge day. Set it on merge day before this ships.
+ */
+const PRIVACY_EFFECTIVE_DATE = "December 14, 2026";
 
 const PRIVACY_RETENTION_PERIOD = "24 months";
 const PRIVACY_RESPONSE_DAYS = "30";
@@ -102,6 +105,40 @@ const h2 = "mt-12 font-display text-2xl font-semibold text-ink sm:text-3xl";
 const h3 = "mt-8 font-display text-xl font-semibold text-ink";
 const p = "mt-4 text-base leading-relaxed text-ink-dim";
 const ul = "mt-4 list-disc space-y-2 pl-5 text-base leading-relaxed text-ink-dim";
+const link = "break-all text-accent underline-offset-2 hover:underline";
+
+const META_PRIVACY_POLICY_URL = "https://www.facebook.com/privacy/policy";
+
+// Legal-approved paragraph (internal draft). Keep this string verbatim.
+const ADVERTISING_AND_MEASUREMENT_TEXT =
+  "Advertising and measurement. We use Meta (Facebook and Instagram) tools, including the Meta Pixel and Conversions API, to measure and improve our ads. When you visit our site or submit a form, we may share information such as pages viewed, the action you took (for example, submitting a form or booking a call), your IP address, browser and device information, Meta cookie identifiers, and your email address and phone number in hashed (scrambled) form with Meta Platforms, Inc. Meta uses this to match your activity to its users, report ad results to us, and help show our ads to people. Meta's use of this information is governed by Meta's Privacy Policy (https://www.facebook.com/privacy/policy). You can control ad preferences in your Facebook or Instagram settings, and you can ask us to stop sharing your information for advertising by emailing help@falconridgedigital.com.";
+
+function AdvertisingAndMeasurement() {
+  const body = ADVERTISING_AND_MEASUREMENT_TEXT.replace(/^Advertising and measurement\. /, "");
+  const policyWrap = `(${META_PRIVACY_POLICY_URL})`;
+  const policyAt = body.indexOf(policyWrap);
+  const email = site.email;
+  const emailAt = body.indexOf(email);
+  const beforePolicy = policyAt === -1 ? body : body.slice(0, policyAt);
+  const between = policyAt === -1 || emailAt === -1 ? "" : body.slice(policyAt + policyWrap.length, emailAt);
+  const afterEmail = emailAt === -1 ? "" : body.slice(emailAt + email.length);
+  return (
+    <>
+      <h2 className={h2}>Advertising and measurement</h2>
+      <p className={p}>
+        {beforePolicy}(
+        <a href={META_PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer" className={link}>
+          {META_PRIVACY_POLICY_URL}
+        </a>
+        ){between}
+        <a href={`mailto:${email}`} className="text-accent underline-offset-2 hover:underline">
+          {email}
+        </a>
+        {afterEmail}
+      </p>
+    </>
+  );
+}
 
 export default function PrivacyPage() {
   return (
@@ -219,7 +256,7 @@ export default function PrivacyPage() {
         <blockquote className="mt-4 border-l-2 border-accent/60 bg-white/[0.04] px-4 py-3 text-base leading-relaxed text-ink-dim">
           By checking this box, I agree that Falcon Ridge Digital may call and text me at the phone number I provided,
           including calls that use an automated system or an AI-generated or artificial voice, and texts sent with
-          automated technology, about my strategy audit request and Falcon Ridge Digital&apos;s marketing services.
+          automated technology, about my strategy call request and Falcon Ridge Digital&apos;s marketing services.
           Consent is not a condition of any purchase or of submitting this form. Message frequency varies. Message and
           data rates may apply. Reply STOP to opt out or HELP for help; you can also say &quot;stop&quot; on a call or
           email {site.email}. See our Privacy Policy (<a href="https://book.falconridgedigital.com/privacy" className="break-all text-accent underline-offset-2 hover:underline">https://book.falconridgedigital.com/privacy</a>) and Terms (<a href="https://falconridgedigital.com/terms-conditions/" target="_blank" rel="noopener noreferrer" className="break-all text-accent underline-offset-2 hover:underline">https://falconridgedigital.com/terms-conditions/</a>).
@@ -322,6 +359,8 @@ export default function PrivacyPage() {
           activity over time and across different websites when you use this site. You can limit ad tracking through your
           browser settings and your Facebook or Instagram ad preferences.
         </p>
+
+        <AdvertisingAndMeasurement />
 
         <h2 className={h2}>5. Text messages (SMS)</h2>
         <ul className={ul}>

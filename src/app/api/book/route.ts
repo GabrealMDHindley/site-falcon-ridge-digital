@@ -12,6 +12,8 @@ import { clean, parseLead } from "@/lib/leadForm";
 import { forwardConversion, leadWebhooksConfigured } from "@/lib/forward";
 import { builtInAvailability } from "@/lib/schedule";
 import { BOOKED_COOKIE } from "@/lib/booking";
+import { parseEventIds, sendCapiEvents } from "@/lib/meta-capi";
+import { SITE_URL } from "@/lib/siteUrl";
 
 // Books a consultation.
 //  1. GHL calendar connected (GHL_API_KEY / GHL_LOCATION_ID / GHL_CALENDAR_ID):
@@ -78,6 +80,24 @@ export async function POST(request: Request) {
     }
   } else {
     return NextResponse.json({ ok: false, reason: "not_configured" }, { status: 503 });
+  }
+
+  const ids = parseEventIds(body, randomUUID);
+  try {
+    await sendCapiEvents({
+      events: [
+        { event_name: "Lead", event_id: ids.lead },
+        { event_name: "Schedule", event_id: ids.schedule },
+      ],
+      event_source_url: `${SITE_URL}/`,
+      email: lead.email,
+      phone: lead.phone,
+      cookieHeader: request.headers.get("cookie"),
+      clientIp: request.headers.get("x-forwarded-for"),
+      userAgent: request.headers.get("user-agent"),
+    });
+  } catch {
+    // CAPI must never change booking success, cookies, or error logging.
   }
 
   const res = NextResponse.json({ ok: true });

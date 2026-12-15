@@ -2,6 +2,7 @@
 
 import Script from "next/script";
 import { site } from "@/data/site";
+import { useGhlBookingConversion } from "@/lib/useGhlBookingConversion";
 
 // Interim booking path while GHL_API_KEY is not set on Vercel: Bryce's real
 // GoHighLevel "RV Park Consultation" calendar, embedded with GHL's standard
@@ -19,6 +20,7 @@ const GHL_WIDGET_SRC =
   "?timezone=America%2FLos_Angeles";
 
 export default function GhlBookingWidget() {
+  useGhlBookingConversion();
   return (
     <div>
       <iframe

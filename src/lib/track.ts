@@ -109,8 +109,19 @@ export function track(event: TrackEvent, params: TrackParams = {}): void {
     // Meta Pixel.
     if (analyticsIds.metaPixel && window.fbq) {
       const std = META_STANDARD[event];
-      if (std) window.fbq("track", std, { ...p, ...money });
-      else window.fbq("trackCustom", "CTAClick", p);
+      const eventID = typeof params.eventID === "string" && params.eventID ? params.eventID : undefined;
+      const payload: Record<string, string | number | boolean> = { ...p };
+      delete payload.eventID;
+      if (typeof params.value === "number") {
+        payload.value = params.value;
+        payload.currency = "USD";
+      }
+      if (std) {
+        if (eventID) window.fbq("track", std, payload, { eventID });
+        else window.fbq("track", std, payload);
+      } else {
+        window.fbq("trackCustom", "CTAClick", payload);
+      }
     }
   } catch (err) {
     // Tracking must never break the page.
