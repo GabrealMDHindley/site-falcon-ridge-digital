@@ -19,6 +19,8 @@ export type BookingCompletePayload = {
   bookingId?: string;
   appointment_id?: string;
   booking_id?: string;
+  eventId?: string;
+  event_id?: string;
 };
 
 export function isBookingCompleteMessage(data: unknown): boolean {
@@ -40,7 +42,9 @@ export function extractBookingId(data: unknown): string | undefined {
     sanitizeTrackingId(rec.appointmentId) ||
     sanitizeTrackingId(rec.bookingId) ||
     sanitizeTrackingId(rec.appointment_id) ||
-    sanitizeTrackingId(rec.booking_id)
+    sanitizeTrackingId(rec.booking_id) ||
+    sanitizeTrackingId(rec.eventId) ||
+    sanitizeTrackingId(rec.event_id)
   );
 }
 
@@ -62,7 +66,7 @@ export type CapiBrowserPayload = {
   events: { event_name: "Lead" | "Schedule"; event_id: string }[];
   event_source_url: string;
   fbclid?: string;
-  booking_id?: string;
+  ghl_appointment_id?: string;
   calendar_id?: string;
 };
 
@@ -122,7 +126,7 @@ export function createGhlBookingMessageHandler(opts: GhlBookingHandlerOpts) {
     };
     const fbclid = opts.fbclid ? opts.fbclid() : undefined;
     if (fbclid) payload.fbclid = fbclid;
-    if (bookingId) payload.booking_id = bookingId;
+    if (bookingId) payload.ghl_appointment_id = bookingId;
     if (calendarId) payload.calendar_id = calendarId;
     opts.sendCapi(payload);
   };

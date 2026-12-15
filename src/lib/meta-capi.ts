@@ -354,9 +354,25 @@ type ParsedCapiBody = {
   events: { event_name: CapiEventName; event_id: string }[];
   event_source_url: unknown;
   fbclid?: string;
-  booking_id?: string;
+  ghl_appointment_id?: string;
   calendar_id?: string;
 };
+
+const UUID_LOG = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+/** One line, no PII. `none` means HighLevel did not send an appointment/event id. */
+export const CAPI_LOG_RE = new RegExp(
+  `^capi calendar_id=\\S+ ghl_appointment_id=\\S+ event_ids=${UUID_LOG},${UUID_LOG}$`,
+  "i"
+);
+
+export function formatCapiLogLine(input: {
+  calendarId?: string;
+  ghlAppointmentId?: string;
+  lead: string;
+  schedule: string;
+}): string {
+  return `capi calendar_id=${input.calendarId || "none"} ghl_appointment_id=${input.ghlAppointmentId || "none"} event_ids=${input.lead},${input.schedule}`;
+}
 
 function parseCapiJson(text: string): ParsedCapiBody | null {
   let raw: unknown;
@@ -379,8 +395,9 @@ function parseCapiJson(text: string): ParsedCapiBody | null {
   const out: ParsedCapiBody = { events, event_source_url: rec.event_source_url };
   const fbclid = typeof rec.fbclid === "string" && isValidFbclid(rec.fbclid) ? rec.fbclid : undefined;
   if (fbclid) out.fbclid = fbclid;
-  const bookingId = sanitizeTrackingId(rec.booking_id);
-  if (bookingId) out.booking_id = bookingId;
+  const ghlAppointmentId =
+    sanitizeTrackingId(rec.ghl_appointment_id) || sanitizeTrackingId(rec.booking_id);
+  if (ghlAppointmentId) out.ghl_appointment_id = ghlAppointmentId;
   const calendarId = sanitizeTrackingId(rec.calendar_id);
   if (calendarId) out.calendar_id = calendarId;
   return out;
@@ -417,7 +434,7 @@ export async function handleCapiRequest(request: Request, env: CapiEnv = getCapi
     if (!pair) return new Response(null, { status: 400 });
 
     const nowMs = env.nowMs();
-    const keys = dedupeKeys(parsed.booking_id, pair);
+    const keys = dedupeKeys(parsed.ghl_appointment_id, pair);
     if (alreadySent(keys, nowMs)) {
       return empty204();
     }
@@ -427,11 +444,14 @@ export async function handleCapiRequest(request: Request, env: CapiEnv = getCapi
     }
 
     markSent(keys, nowMs);
-
-    const logId = parsed.booking_id || parsed.calendar_id;
-    if (logId) {
-      env.log(`capi booking_id=${logId} event_ids=${pair.lead},${pair.schedule}`);
-    }
+    env.log(
+      formatCapiLogLine({
+        calendarId: parsed.calendar_id,
+        ghlAppointmentId: parsed.ghl_appointment_id,
+        lead: pair.lead,
+        schedule: pair.schedule,
+      })
+    );
 
     const clientIp = clientIpFromHeaders(request.headers);
     await sendCapiEvents(

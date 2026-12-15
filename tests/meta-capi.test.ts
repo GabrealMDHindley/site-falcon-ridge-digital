@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   CAPI_EVENT_KEYS,
+  CAPI_LOG_RE,
   CAPI_USER_DATA_KEYS,
   META_GRAPH_VERSION,
   buildGraphEvents,
@@ -353,8 +354,6 @@ describe("Legal CAPI field allowlist", () => {
     const FBC = "fb.1.1554763741205.AbCd";
     const IP = "192.0.2.10";
     const UA = "Mozilla/5.0-test-agent-unique";
-    const LOG_RE =
-      /^capi booking_id=\S+ event_ids=[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12},[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     const env = testEnv({
       token: TOKEN,
       log: (line) => logs.push(line),
@@ -376,7 +375,7 @@ describe("Legal CAPI field allowlist", () => {
             phone: "8015550100",
             firstName: "Ada",
             message: "secret notes",
-            booking_id: "book-99",
+            ghl_appointment_id: "book-99",
             calendar_id: "cal-99",
             event_source_url: SITE_URL + "/book?utm=x#hash",
           }),
@@ -393,15 +392,51 @@ describe("Legal CAPI field allowlist", () => {
     assert.equal(JSON.stringify(body).includes("Ada"), false);
     assert.equal(body.data[0].event_source_url, SITE_URL + "/book");
     assert.equal(META_GRAPH_VERSION.includes("v26"), true);
+    assert.equal(JSON.stringify(body).includes("book-99"), false);
+    assert.equal(JSON.stringify(body).includes("cal-99"), false);
+    assert.equal(JSON.stringify(body).includes("ghl_appointment_id"), false);
     assert.equal(logs.length, 1);
     for (const line of logs) {
-      assert.match(line, LOG_RE);
+      assert.match(line, CAPI_LOG_RE);
+      assert.equal(
+        line,
+        `capi calendar_id=cal-99 ghl_appointment_id=book-99 event_ids=${LEAD_ID},${SCHED_ID}`
+      );
       assert.equal(line.includes(TOKEN), false);
       assert.equal(line.includes(FBP), false);
       assert.equal(line.includes(FBC), false);
       assert.equal(line.includes(IP), false);
       assert.equal(line.includes(UA), false);
+      assert.equal(line.includes("should.not@send.com"), false);
+      assert.equal(line.includes("Ada"), false);
     }
+  });
+
+  it("logs event_ids always and ghl_appointment_id=none when HighLevel sent no appointment id", async () => {
+    const logs: string[] = [];
+    const captured: unknown[] = [];
+    const env = testEnv({
+      token: "tok",
+      log: (line) => logs.push(line),
+      fetchImpl: async (_url, init) => {
+        captured.push(JSON.parse(String(init && "body" in init ? init.body : "{}")));
+        return new Response(null, { status: 200 });
+      },
+    });
+    const res = await handleCapiRequest(
+      capiRequest({ body: pairBody({ calendar_id: "IHvkKfoTtRpNgLY5uejX" }) }),
+      env
+    );
+    assert.equal(res.status, 204);
+    assert.equal(logs.length, 1);
+    assert.equal(
+      logs[0],
+      `capi calendar_id=IHvkKfoTtRpNgLY5uejX ghl_appointment_id=none event_ids=${LEAD_ID},${SCHED_ID}`
+    );
+    assert.match(logs[0], CAPI_LOG_RE);
+    const dumped = JSON.stringify(captured[0]);
+    assert.equal(dumped.includes("ghl_appointment_id"), false);
+    assert.equal(dumped.includes("IHvkKfoTtRpNgLY5uejX"), false);
   });
 
   it("/api/book does not pass email or phone into CAPI", () => {

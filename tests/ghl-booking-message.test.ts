@@ -72,6 +72,10 @@ describe("LeadConnector origin and message shape", () => {
     assert.equal(extractBookingId(COMPLETE), undefined);
     assert.equal(extractCalendarId(COMPLETE), "cal-1");
     assert.equal(extractBookingId(["msgsndr-booking-complete", { fingerprint: "fp-1" }]), undefined);
+    assert.equal(
+      extractBookingId(["msgsndr-booking-complete", { eventId: "evt-42", fingerprint: "fp-1" }]),
+      "evt-42"
+    );
   });
 });
 
@@ -108,6 +112,7 @@ describe("embed conversion handler", () => {
     assert.equal("email" in capi[0], false);
     assert.equal("phone" in capi[0], false);
     assert.equal(capi[0].calendar_id, "cal-1");
+    assert.equal("ghl_appointment_id" in capi[0], false);
     assert.equal("booking_id" in capi[0], false);
     assert.equal(originAndPathname("https://book.falconridgedigital.com/?utm=fake"), "https://book.falconridgedigital.com/");
   });
@@ -130,7 +135,8 @@ describe("embed conversion handler", () => {
     );
     second(msg("https://api.leadconnectorhq.com", WITH_APPT));
     assert.equal(capi.length, 1);
-    assert.equal(capi[0].booking_id, "appt-99");
+    assert.equal(capi[0].ghl_appointment_id, "appt-99");
+    assert.equal("booking_id" in capi[0], false);
   });
 
   it("does not fire when the pixel itself would not load", () => {

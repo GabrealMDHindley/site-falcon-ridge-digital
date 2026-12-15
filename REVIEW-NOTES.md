@@ -77,7 +77,7 @@ Each CAPI event has only:
 
 **Never sent:** `user_data.em` / `ph`, hashed or raw email/phone, names, free text, messages, budget, park fields, Limited Data Use flags. Hashing helpers were removed. Graph version: **v26.0**.
 
-Logs only when a Graph send is actually attempted, and only when a booking/calendar id is present: `capi booking_id=<id> event_ids=<lead>,<schedule>`. Never fingerprint, email, phone, cookies, IP, user-agent, or tokens. No log when `META_CAPI_TOKEN` is unset.
+Logs only when a Graph send is actually attempted: `capi calendar_id=<id|none> ghl_appointment_id=<id|none> event_ids=<lead>,<schedule>`. `event_ids` are the Pixel/CAPI UUIDs. `ghl_appointment_id` is log-only (never sent to Meta) and is `none` when HighLevel's postMessage has no appointment/event id (the live widget typically sends only `{ fingerprint, calendarId }`). Never fingerprint, email, phone, cookies, IP, user-agent, or tokens. No log when `META_CAPI_TOKEN` is unset.
 
 `track()` passes `eventID` only to the Pixel `fbq` options object (for CAPI dedupe). It is stripped from GTM `dataLayer` and GA4 `gtag` params.
 
