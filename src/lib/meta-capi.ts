@@ -1,10 +1,12 @@
-import { createHash } from "node:crypto";
-
 // Same origin as src/lib/siteUrl.ts. Literal here so this module can be
 // unit-tested under Node ESM without extension-less relative imports.
 const DEFAULT_SITE_ORIGIN = "https://book.falconridgedigital.com";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const FBCLID_RE = /^[A-Za-z0-9_-]{1,500}$/;
+const FBP_RE = /^fb\.1\.\d+\.\d+$/;
+const FBC_RE = /^fb\.1\.\d+\.[A-Za-z0-9_-]{1,500}$/;
+const TRACKING_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 function isEventId(value: unknown): value is string {
   return typeof value === "string" && value.length <= 64 && UUID_RE.test(value);
@@ -18,15 +20,8 @@ export const META_GRAPH_VERSION = "v26.0";
 export const CAPI_EVENT_NAMES = ["Lead", "Schedule"] as const;
 export type CapiEventName = (typeof CAPI_EVENT_NAMES)[number];
 
-/** Only these keys may appear on CAPI user_data (Legal allowlist). */
-export const CAPI_USER_DATA_KEYS = [
-  "em",
-  "ph",
-  "fbp",
-  "fbc",
-  "client_ip_address",
-  "client_user_agent",
-] as const;
+/** Only these keys may appear on CAPI user_data (Legal: no em/ph). */
+export const CAPI_USER_DATA_KEYS = ["fbp", "fbc", "client_ip_address", "client_user_agent"] as const;
 
 /** Only these keys may appear on each CAPI event object (Legal allowlist). */
 export const CAPI_EVENT_KEYS = [
@@ -40,10 +35,12 @@ export const CAPI_EVENT_KEYS = [
 
 const MAX_BODY_BYTES = 4096;
 const FETCH_TIMEOUT_MS = 3000;
-const THROTTLE_WINDOW_MS = 60_000;
-const THROTTLE_MAX = 20;
+const THROTTLE_WINDOW_MS = 10 * 60 * 1000;
+const THROTTLE_MAX = 5;
+const BOOKING_SEEN_TTL_MS = 60 * 60 * 1000;
 
 const throttleHits = new Map<string, { count: number; resetAt: number }>();
+const bookingSeen = new Map<string, number>();
 
 export type CapiEnv = {
   token: string;
@@ -52,7 +49,13 @@ export type CapiEnv = {
   siteOrigin: string;
   nowMs: () => number;
   fetchImpl: typeof fetch;
+  isProduction: boolean;
+  log: (line: string) => void;
 };
+
+export function isProductionRuntime(): boolean {
+  return process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+}
 
 export function getCapiEnv(): CapiEnv {
   return {
@@ -62,6 +65,10 @@ export function getCapiEnv(): CapiEnv {
     siteOrigin: DEFAULT_SITE_ORIGIN,
     nowMs: () => Date.now(),
     fetchImpl: fetch,
+    isProduction: isProductionRuntime(),
+    log: (line: string) => {
+      console.info(line);
+    },
   };
 }
 
@@ -69,41 +76,36 @@ export function resetCapiThrottle(): void {
   throttleHits.clear();
 }
 
+export function capiThrottleSize(): number {
+  return throttleHits.size;
+}
+
+export function resetCapiBookingSeen(): void {
+  bookingSeen.clear();
+}
+
 export function isAllowedCapiEvent(name: unknown): name is CapiEventName {
   return name === "Lead" || name === "Schedule";
 }
 
-export function sha256Hex(value: string): string {
-  return createHash("sha256").update(value, "utf8").digest("hex");
+export function isValidFbclid(value: string): boolean {
+  return FBCLID_RE.test(value);
 }
 
-/** Meta CAPI em: trim, lowercase. Empty / invalid emails are dropped, not invented. */
-export function normalizeEmail(raw: string): string | null {
-  const em = raw.trim().toLowerCase();
-  if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return null;
-  return em;
+export function isValidFbp(value: string): boolean {
+  return value.length <= 512 && FBP_RE.test(value);
 }
 
-/**
- * Meta CAPI ph: digits only, no letters/symbols, strip leading zeros, include
- * country code. US 10-digit numbers get a leading 1 (Meta's published example).
- */
-export function normalizePhone(raw: string): string | null {
-  let digits = raw.replace(/[^\d]/g, "").replace(/^0+/, "");
-  if (!digits) return null;
-  if (digits.length === 10) digits = "1" + digits;
-  if (digits.length < 7 || digits.length > 15) return null;
-  return digits;
+export function isValidFbc(value: string): boolean {
+  return value.length <= 1024 && FBC_RE.test(value);
 }
 
-export function hashEmail(raw: string): string | null {
-  const em = normalizeEmail(raw);
-  return em ? sha256Hex(em) : null;
-}
-
-export function hashPhone(raw: string): string | null {
-  const ph = normalizePhone(raw);
-  return ph ? sha256Hex(ph) : null;
+/** HighLevel calendar / appointment ids we may log. Never used as PII. */
+export function sanitizeTrackingId(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const id = value.trim();
+  if (!TRACKING_ID_RE.test(id)) return undefined;
+  return id.slice(0, 64);
 }
 
 export function cookieValue(header: string | null | undefined, name: string): string | undefined {
@@ -129,22 +131,31 @@ export function firstForwardedIp(xff: string | null | undefined): string | undef
 }
 
 export function fbcFromFbclid(fbclid: string, nowMs: number): string | undefined {
-  const id = fbclid.trim();
-  if (!id || id.length > 256 || /\s/.test(id)) return undefined;
-  return `fb.1.${nowMs}.${id}`;
+  if (!isValidFbclid(fbclid)) return undefined;
+  const fbc = `fb.1.${nowMs}.${fbclid}`;
+  return isValidFbc(fbc) ? fbc : undefined;
 }
 
 function safePixelId(id: string): string {
   return /^\d{5,20}$/.test(id) ? id : "";
 }
 
-export function isSameOrigin(origin: string | null, siteOrigin: string): boolean {
+export function originAndPathname(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    return url.origin + (url.pathname || "/");
+  } catch {
+    return null;
+  }
+}
+
+export function isSameOrigin(origin: string | null, siteOrigin: string, isProduction = false): boolean {
   if (!origin) return false;
   try {
     const got = new URL(origin);
     const site = new URL(siteOrigin);
     if (got.origin === site.origin) return true;
-    // Local `next dev` so the route is usable without a production Origin.
+    if (isProduction) return false;
     if (got.hostname === "localhost" || got.hostname === "127.0.0.1") {
       return got.protocol === "http:" || got.protocol === "https:";
     }
@@ -154,16 +165,18 @@ export function isSameOrigin(origin: string | null, siteOrigin: string): boolean
   }
 }
 
-function safeEventSourceUrl(raw: unknown, siteOrigin: string, requestOrigin: string): string {
-  const fallback = siteOrigin.endsWith("/") ? siteOrigin : siteOrigin + "/";
+export function safeEventSourceUrl(raw: unknown, siteOrigin: string, requestOrigin: string, isProduction: boolean): string {
+  const fallback = originAndPathname(siteOrigin) || siteOrigin;
   if (typeof raw !== "string" || !raw) return fallback;
+  const stripped = originAndPathname(raw);
+  if (!stripped) return fallback;
   try {
-    const url = new URL(raw);
+    const url = new URL(stripped);
     const site = new URL(siteOrigin);
-    if (url.origin === site.origin) return url.toString();
+    if (url.origin === site.origin) return stripped;
     const req = new URL(requestOrigin);
-    if (url.origin === req.origin && (req.hostname === "localhost" || req.hostname === "127.0.0.1")) {
-      return url.toString();
+    if (!isProduction && url.origin === req.origin && (req.hostname === "localhost" || req.hostname === "127.0.0.1")) {
+      return stripped;
     }
   } catch {
     // fall through
@@ -171,7 +184,14 @@ function safeEventSourceUrl(raw: unknown, siteOrigin: string, requestOrigin: str
   return fallback;
 }
 
+function pruneThrottle(nowMs: number): void {
+  for (const [ip, entry] of throttleHits) {
+    if (nowMs > entry.resetAt) throttleHits.delete(ip);
+  }
+}
+
 function throttled(ip: string, nowMs: number): boolean {
+  pruneThrottle(nowMs);
   const current = throttleHits.get(ip);
   if (!current || nowMs > current.resetAt) {
     throttleHits.set(ip, { count: 1, resetAt: nowMs + THROTTLE_WINDOW_MS });
@@ -181,9 +201,17 @@ function throttled(ip: string, nowMs: number): boolean {
   return current.count > THROTTLE_MAX;
 }
 
+function alreadySentBooking(id: string, nowMs: number): boolean {
+  for (const [key, expires] of bookingSeen) {
+    if (nowMs > expires) bookingSeen.delete(key);
+  }
+  const expires = bookingSeen.get(id);
+  if (expires && nowMs <= expires) return true;
+  bookingSeen.set(id, nowMs + BOOKING_SEEN_TTL_MS);
+  return false;
+}
+
 export type CapiUserInput = {
-  email?: string;
-  phone?: string;
   cookieHeader?: string | null;
   fbclid?: string;
   clientIp?: string | null;
@@ -197,18 +225,10 @@ export type CapiSendInput = CapiUserInput & {
 
 export function buildUserData(input: CapiUserInput, nowMs: number): Record<string, unknown> {
   const userData: Record<string, unknown> = {};
-  if (input.email) {
-    const em = hashEmail(input.email);
-    if (em) userData.em = [em];
-  }
-  if (input.phone) {
-    const ph = hashPhone(input.phone);
-    if (ph) userData.ph = [ph];
-  }
   const fbp = cookieValue(input.cookieHeader, "_fbp");
-  if (fbp) userData.fbp = fbp;
+  if (fbp && isValidFbp(fbp)) userData.fbp = fbp;
   const fbcCookie = cookieValue(input.cookieHeader, "_fbc");
-  if (fbcCookie) userData.fbc = fbcCookie;
+  if (fbcCookie && isValidFbc(fbcCookie)) userData.fbc = fbcCookie;
   else if (input.fbclid) {
     const built = fbcFromFbclid(input.fbclid, nowMs);
     if (built) userData.fbc = built;
@@ -223,13 +243,14 @@ export function buildUserData(input: CapiUserInput, nowMs: number): Record<strin
 export function buildGraphEvents(input: CapiSendInput, nowMs: number): Record<string, unknown>[] {
   const eventTime = Math.floor(nowMs / 1000);
   const userData = buildUserData(input, nowMs);
+  const url = originAndPathname(input.event_source_url) || input.event_source_url;
   return input.events
     .filter((e) => isAllowedCapiEvent(e.event_name) && isEventId(e.event_id))
     .map((e) => ({
       event_name: e.event_name,
       event_time: eventTime,
       event_id: e.event_id,
-      event_source_url: input.event_source_url,
+      event_source_url: url,
       action_source: "website",
       user_data: userData,
     }));
@@ -237,7 +258,7 @@ export function buildGraphEvents(input: CapiSendInput, nowMs: number): Record<st
 
 export type CapiSendResult = "noop" | "sent" | "failed";
 
-/** Sends website CAPI events. Missing token or pixel → noop, no fetch, no logs. */
+/** Sends website CAPI events. Missing token or pixel → noop, no fetch, no logs of PII. */
 export async function sendCapiEvents(input: CapiSendInput, env: CapiEnv = getCapiEnv()): Promise<CapiSendResult> {
   const token = env.token;
   const pixelId = safePixelId(env.pixelId);
@@ -287,10 +308,24 @@ async function readLimitedBody(request: Request): Promise<string | "too_large" |
   return new TextDecoder().decode(buf);
 }
 
+export function leadSchedulePair(
+  events: { event_name: CapiEventName; event_id: string }[]
+): { lead: string; schedule: string } | null {
+  if (events.length !== 2) return null;
+  const lead = events.find((e) => e.event_name === "Lead");
+  const schedule = events.find((e) => e.event_name === "Schedule");
+  if (!lead || !schedule) return null;
+  if (lead.event_id === schedule.event_id) return null;
+  if (!isEventId(lead.event_id) || !isEventId(schedule.event_id)) return null;
+  return { lead: lead.event_id, schedule: schedule.event_id };
+}
+
 type ParsedCapiBody = {
   events: { event_name: CapiEventName; event_id: string }[];
   event_source_url: unknown;
   fbclid?: string;
+  booking_id?: string;
+  calendar_id?: string;
 };
 
 function parseCapiJson(text: string): ParsedCapiBody | null {
@@ -302,7 +337,7 @@ function parseCapiJson(text: string): ParsedCapiBody | null {
   }
   if (!raw || typeof raw !== "object") return null;
   const rec = raw as Record<string, unknown>;
-  if (!Array.isArray(rec.events) || rec.events.length === 0 || rec.events.length > 4) return null;
+  if (!Array.isArray(rec.events) || rec.events.length !== 2) return null;
   const events: { event_name: CapiEventName; event_id: string }[] = [];
   for (const item of rec.events) {
     if (!item || typeof item !== "object") continue;
@@ -310,9 +345,14 @@ function parseCapiJson(text: string): ParsedCapiBody | null {
     if (!isAllowedCapiEvent(ev.event_name) || !isEventId(ev.event_id)) continue;
     events.push({ event_name: ev.event_name, event_id: ev.event_id });
   }
-  if (events.length === 0) return null;
+  if (!leadSchedulePair(events)) return null;
   const out: ParsedCapiBody = { events, event_source_url: rec.event_source_url };
-  if (typeof rec.fbclid === "string") out.fbclid = rec.fbclid;
+  const fbclid = typeof rec.fbclid === "string" && isValidFbclid(rec.fbclid) ? rec.fbclid : undefined;
+  if (fbclid) out.fbclid = fbclid;
+  const bookingId = sanitizeTrackingId(rec.booking_id);
+  if (bookingId) out.booking_id = bookingId;
+  const calendarId = sanitizeTrackingId(rec.calendar_id);
+  if (calendarId) out.calendar_id = calendarId;
   return out;
 }
 
@@ -327,7 +367,11 @@ export async function handleCapiRequest(request: Request, env: CapiEnv = getCapi
       return new Response(null, { status: 405, headers: { Allow: "POST" } });
     }
     const origin = request.headers.get("origin");
-    if (!isSameOrigin(origin, env.siteOrigin)) {
+    if (!isSameOrigin(origin, env.siteOrigin, env.isProduction)) {
+      return new Response(null, { status: 403 });
+    }
+    const fetchSite = request.headers.get("sec-fetch-site");
+    if (fetchSite !== null && fetchSite !== "same-origin") {
       return new Response(null, { status: 403 });
     }
     const ip = firstForwardedIp(request.headers.get("x-forwarded-for")) || "unknown";
@@ -339,6 +383,18 @@ export async function handleCapiRequest(request: Request, env: CapiEnv = getCapi
     if (raw === "empty") return new Response(null, { status: 400 });
     const parsed = parseCapiJson(raw);
     if (!parsed) return new Response(null, { status: 400 });
+    const pair = leadSchedulePair(parsed.events);
+    if (!pair) return new Response(null, { status: 400 });
+
+    const nowMs = env.nowMs();
+    if (parsed.booking_id && alreadySentBooking(parsed.booking_id, nowMs)) {
+      return empty204();
+    }
+
+    const logId = parsed.booking_id || parsed.calendar_id;
+    if (logId) {
+      env.log(`capi booking_id=${logId} event_ids=${pair.lead},${pair.schedule}`);
+    }
 
     if (!env.token.trim() || !safePixelId(env.pixelId)) {
       return empty204();
@@ -347,7 +403,12 @@ export async function handleCapiRequest(request: Request, env: CapiEnv = getCapi
     await sendCapiEvents(
       {
         events: parsed.events,
-        event_source_url: safeEventSourceUrl(parsed.event_source_url, env.siteOrigin, origin || env.siteOrigin),
+        event_source_url: safeEventSourceUrl(
+          parsed.event_source_url,
+          env.siteOrigin,
+          origin || env.siteOrigin,
+          env.isProduction
+        ),
         fbclid: parsed.fbclid,
         cookieHeader: request.headers.get("cookie"),
         clientIp: request.headers.get("x-forwarded-for"),

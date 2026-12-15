@@ -19,13 +19,15 @@ const GHL_WIDGET_SRC =
   GHL_WIDGET_CALENDAR_ID +
   "?timezone=America%2FLos_Angeles";
 
+const GHL_WIDGET_IFRAME_ID = GHL_WIDGET_CALENDAR_ID + "_interim";
+
 export default function GhlBookingWidget() {
-  useGhlBookingConversion();
+  useGhlBookingConversion(GHL_WIDGET_IFRAME_ID);
   return (
     <div>
       <iframe
         src={GHL_WIDGET_SRC}
-        id={GHL_WIDGET_CALENDAR_ID + "_interim"}
+        id={GHL_WIDGET_IFRAME_ID}
         title="RV Park Consultation booking calendar"
         scrolling="no"
         className="block w-full rounded-xl"

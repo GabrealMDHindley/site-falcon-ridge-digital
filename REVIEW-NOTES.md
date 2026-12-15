@@ -4,17 +4,17 @@ Branch: `cursor/falcon-conversion-tracking`. No PR, no deploy, no env var change
 
 ## Files changed
 
-- `src/lib/meta-capi.ts` — hashing, Graph payload builder, `/api/capi` request handler
-- `src/lib/ghl-booking-message.ts` — origin + `msgsndr-booking-complete` parser and once-per-booking handler
+- `src/lib/meta-capi.ts` — Graph payload builder and `/api/capi` handler (no em/ph hashing)
+- `src/lib/ghl-booking-message.ts` — exact origin + iframe `source` + once-per-booking handler
 - `src/lib/useGhlBookingConversion.ts` — client hook used by the HighLevel embed
 - `src/lib/meta-events.ts` — shared `event_id` UUID helpers / sessionStorage keys
 - `src/lib/track.ts` — Pixel `eventID` option so browser and CAPI dedupe
 - `src/app/api/capi/route.ts` — POST `/api/capi`
-- `src/app/api/book/route.ts` — after a successful book, CAPI Lead + Schedule (isolated; cookie / GHL / validation unchanged)
-- `src/components/GhlBookingWidget.tsx` — mounts the listener
+- `src/app/api/book/route.ts` — after a successful book, `after()` CAPI Lead + Schedule (no email/phone)
+- `src/components/GhlBookingWidget.tsx` — mounts the listener against the calendar iframe
 - `src/components/BookingForm.tsx` — generates event ids, sends them with `/api/book`, fires Pixel Lead with `eventID`
 - `src/components/BookedTracker.tsx` — Pixel Schedule with the stored `eventID`
-- `src/app/privacy/page.tsx` — Legal advertising/measurement section; consent quote “strategy call”; effective-date comment
+- `src/app/privacy/page.tsx` — Section 6 sub-part “Meta Pixel and Conversions API”; Meta share entry; consent intro
 - `tests/meta-capi.test.ts`, `tests/ghl-booking-message.test.ts`, `tests/privacy-copy.test.ts`, `tests/headless-ghl-booking.mjs`
 - `REVIEW-NOTES.md` (this file)
 
@@ -38,7 +38,7 @@ The `frd_booked` cookie is **not** set on the embed path. It is httpOnly, set on
 
 The live calendar iframe is `https://api.leadconnectorhq.com/widget/booking/…`. The parent helper is `https://link.msgsndr.com/js/form_embed.js`.
 
-**Origins allowed:** `https` hostnames equal to, or a subdomain of, `leadconnectorhq.com`, `msgsndr.com`, or `gohighlevel.com`. Lookalikes (`leadconnectorhq.com.evil.com`) are rejected.
+**Origin allowed:** exactly `https://api.leadconnectorhq.com`. Other LeadConnector / msgsndr / GHL hosts are rejected. `event.source` must be the booking iframe’s `contentWindow`.
 
 **Booking-complete shape** (array, first element exact):
 
@@ -46,25 +46,19 @@ The live calendar iframe is `https://api.leadconnectorhq.com/widget/booking/…`
 ["msgsndr-booking-complete", { fingerprint: "…", calendarId: "…" }]
 ```
 
-`form_embed.js` does **not** emit this event. It handles `iframeLoaded`, `fetch-query-params`, `fetch-sticky-contacts`, `set-sticky-contacts`, `modify-parent-url`. The calendar iframe posts `msgsndr-booking-complete` after a confirmed book.
+`form_embed.js` does **not** emit this event. The calendar iframe posts `msgsndr-booking-complete` after a confirmed book.
 
-Sources:
-
-- Live widget `form_embed.js` (https://link.msgsndr.com/js/form_embed.js) — inspected; no `msgsndr-booking-complete`
-- Widget iframe origin from `GhlBookingWidget.tsx` (`api.leadconnectorhq.com`)
-- Community / GTM listeners documenting the array payload from that origin: [Iyke76/gohighlevel-booking-gtm-listener](https://github.com/Iyke76/gohighlevel-booking-gtm-listener), [Iyrex Media](https://iyrexmedia.com/gtm-form-listeners/gohighlevel-booking/), [KRM Digital](https://krmdigital.uk/blog/form-tracking-connectorhq/), [Analyst Bappy](https://analystbappy.com/resources/track-booking-widgets-iframe-forms-gtm)
-
-White-label custom domains are **not** allowlisted. Revisit if the calendar iframe moves off LeadConnector hosts.
-
-Other messages (resize, sticky contacts, query params) are ignored. Dedupe key is `fingerprint` when present, else once per calendar id per page.
+Dedupe: appointment/booking id when present (in-memory + sessionStorage); otherwise once per page load. Fingerprint is never used as an id and never logged.
 
 ## Why both Lead and Schedule
 
 Ads asked for **Schedule** as the booking conversion. **Lead** is what the built-in calendar already fires on a successful book (`BookingForm` → `track("lead")`). Without Lead on the embed path, embed bookings would vanish from any campaign optimizing on Lead. Same `event_id`s go to Pixel and CAPI so Meta can dedupe.
 
-## What is sent to Meta (Legal check vs privacy page)
+`/api/capi` accepts **exactly one Lead and one Schedule** with distinct UUID `event_id`s. Origin must match the site (localhost only when not production). If `Sec-Fetch-Site` is present it must be `same-origin`. Rate limit: 5 requests per IP per 10 minutes (map pruned). `event_source_url` is origin + pathname only.
 
-CAPI sends **only** Lead and Schedule, and **only** after a form submit (`/api/book`) or a confirmed embed booking (`msgsndr-booking-complete`). Pixel PageView is unchanged from the existing loader.
+## What is sent to Meta (Legal)
+
+CAPI sends **only** Lead and Schedule, and **only** after a form submit (`/api/book`, in `after()`) or a confirmed embed booking (`msgsndr-booking-complete`). Pixel PageView is unchanged from the existing loader.
 
 Each CAPI event has only:
 
@@ -72,27 +66,28 @@ Each CAPI event has only:
 | --- | --- |
 | `event_name` | `Lead` or `Schedule` |
 | `event_time` | unix seconds |
-| `event_source_url` | same-origin URL |
+| `event_source_url` | origin + pathname |
 | `action_source` | `website` |
 | `event_id` | UUID shared with the Pixel |
 | `user_data.client_ip_address` | first `x-forwarded-for` hop |
 | `user_data.client_user_agent` | request UA |
 | `user_data.fbp` / `fbc` | `_fbp` / `_fbc` cookies; `fbc` from `fbclid` only if `_fbc` is missing |
-| `user_data.em` / `ph` | SHA-256 of normalized email / phone, **only** on the built-in `/api/book` path |
 
-Never sent: raw email/phone, names, free text, messages, budget, park fields, Limited Data Use flags. The embed `/api/capi` body has no contact fields (the iframe does not give them to us). Graph version: **v26.0** ([Graph API changelog](https://developers.facebook.com/docs/graph-api/changelog/versions/)).
+**Never sent:** `user_data.em` / `ph`, hashed or raw email/phone, names, free text, messages, budget, park fields, Limited Data Use flags. Hashing helpers were removed. Graph version: **v26.0**.
 
-The new privacy section “Advertising and measurement” describes Pixel + CAPI, hashed email/phone, and how to opt out (`help@falconridgedigital.com`).
+Logs, when a booking/calendar id is present: `capi booking_id=<id> event_ids=<lead>,<schedule>`. Never fingerprint, email, phone, or tokens.
+
+Privacy Section 6 sub-part “Meta Pixel and Conversions API” describes Pixel + CAPI without email, phone, or hashing. Section 4 still says we never upload phone numbers to Meta.
 
 ## Captain / ops
 
 1. **`META_CAPI_TOKEN`** — Conversions API access token for pixel `1445433837205699`. Until it is set in Vercel, `/api/capi` and `/api/book` CAPI calls are a silent 204/no-op. Pixel Lead/Schedule on the embed still fire in the browser when the public pixel id is set.
 2. Optional **`META_TEST_EVENT_CODE`** — forwarded as `test_event_code` when set. Leave unset in production.
-3. **HighLevel API settings** (`GHL_API_KEY`, `GHL_LOCATION_ID`, `GHL_CALENDAR_ID`) are still unset, so the live page stays on the embed. Filling them switches to `BookingForm` + `/api/book` (hashed em/ph on CAPI) without a code change.
+3. **HighLevel API settings** (`GHL_API_KEY`, `GHL_LOCATION_ID`, `GHL_CALENDAR_ID`) are still unset, so the live page stays on the embed. Filling them switches to `BookingForm` + `/api/book` (still no em/ph on CAPI) without a code change.
 4. Confirm the GHL calendar / sub-account does **not** also fire Pixel Schedule inside the iframe, or bookings will double-count.
 5. **`PRIVACY_EFFECTIVE_DATE`** in `src/app/privacy/page.tsx` **must be set to the merge day** before this ships. It is currently `December 14, 2026`.
 6. No deploy from this branch. Token must not be committed.
 
 ## Consent quote vs booking form
 
-Privacy lead-form quote (after this change) uses “about my strategy **call** request”. The on-site `BookingForm` does not contain that TCPA checkbox; its line is still “By booking you agree to receive calls, texts and emails from Falcon Ridge Digital about your consultation.” It does not say “audit”. See the summary for both strings.
+Privacy intro: “On our Meta Lead Ads forms and our website booking form, the consent checkbox reads:” then the existing quote (“strategy call request”), then “That box is optional and unchecked.” plus the calendar-content-box sentence. The on-site `BookingForm` still has no TCPA checkbox; its line is still “By booking you agree to receive calls, texts and emails from Falcon Ridge Digital about your consultation.”

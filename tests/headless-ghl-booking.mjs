@@ -40,14 +40,16 @@ const handler = createGhlBookingMessageHandler({
   sendCapi: (payload) => {
     capiRequests.push({ url: "/api/capi", method: "POST", body: payload });
   },
+  expectedSource: () => window,
   eventSourceUrl: () => "https://book.falconridgedigital.com/?utm=fake",
   fbclid: () => undefined,
+  storage: null,
 });
 
 window.addEventListener("message", handler);
 
 function fire(origin, data) {
-  window.dispatchEvent(new MessageEvent("message", { origin, data }));
+  window.dispatchEvent(new MessageEvent("message", { origin, data, source: window }));
 }
 
 fire("https://evil.example", ["msgsndr-booking-complete", { calendarId: "nope", fingerprint: "evil" }]);
@@ -113,7 +115,8 @@ try {
       { event_name: "Lead", event_id: "11111111-1111-4111-8111-111111111111" },
       { event_name: "Schedule", event_id: "22222222-2222-4222-8222-222222222222" },
     ],
-    event_source_url: "https://book.falconridgedigital.com/?utm=fake",
+    event_source_url: "https://book.falconridgedigital.com/",
+    calendar_id: "IHvkKfoTtRpNgLY5uejX",
   });
   assert.equal("email" in result.capiRequests[0].body, false);
   assert.equal("phone" in result.capiRequests[0].body, false);

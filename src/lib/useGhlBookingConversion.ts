@@ -37,8 +37,9 @@ function postCapi(body: unknown): void {
  *
  * Gated the same way the pixel is: NEXT_PUBLIC_META_PIXEL_ID must be set.
  * fbq is called only when the pixel snippet actually created window.fbq.
+ * Messages are accepted only from the booking iframe (origin + source).
  */
-export function useGhlBookingConversion(): void {
+export function useGhlBookingConversion(iframeId: string): void {
   useEffect(() => {
     if (!analyticsIds.metaPixel) return;
 
@@ -55,11 +56,16 @@ export function useGhlBookingConversion(): void {
         }
       },
       sendCapi: postCapi,
-      eventSourceUrl: () => window.location.href,
+      expectedSource: () => {
+        const iframe = document.getElementById(iframeId);
+        return iframe instanceof HTMLIFrameElement ? iframe.contentWindow : null;
+      },
+      eventSourceUrl: () => window.location.origin + window.location.pathname,
       fbclid: pageFbclid,
+      storage: typeof sessionStorage === "undefined" ? null : sessionStorage,
     });
 
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, []);
+  }, [iframeId]);
 }
