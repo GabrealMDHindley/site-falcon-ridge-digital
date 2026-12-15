@@ -40,7 +40,7 @@ export const site = {
 } as const;
 
 // The one button on the page. Every instance scrolls to the on-page calendar.
-export const CTA_LABEL = "Book Your Consultation";
+export const CTA_LABEL = "Book Your Free Strategy Call";
 
 // The problem: Falcon Ridge's "middleman tax", said the way an RV park owner feels it.
 export const problem = {

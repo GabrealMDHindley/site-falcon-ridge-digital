@@ -1,7 +1,7 @@
 # Falcon Ridge Digital: RV park consultation funnel
 
 > **Rebuilt 2026-12-02 as a direct one-pager for RV park and campground owners.**
-> No loading screen, no menu, no extra links. The only button is **Book Your Consultation**,
+> No loading screen, no menu, no extra links. The only button is **Book Your Free Strategy Call**,
 > which scrolls to the on-page calendar (`#book`). Booking → `/confirmation` (Google Calendar
 > invite, text + email from the team, reminders). Copy rule from Bryce: no em dashes in visible copy.
 >
