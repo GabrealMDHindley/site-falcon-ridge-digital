@@ -13,10 +13,14 @@ const META_PIXEL_AND_CAPI_TEXT =
 const META_SHARE_ENTRY =
   "Meta Platforms, Inc., for ad measurement and advertising (Meta Pixel, Conversions API and Lead Ads), as described in Section 6.";
 
-const CONSENT_INTRO = "On our Meta Lead Ads forms and our website booking form, the consent checkbox reads:";
+const CONSENT_INTRO = "Where we ask for permission to call or text you, the consent checkbox reads:";
 const CONSENT_OPTIONAL = "That box is optional and unchecked.";
 const CALENDAR_BOX =
-  "Our booking calendar may also show a separate box confirming you want to receive content from us. That box is not consent to automated or AI calls or texts, and we do not place automated or AI calls or texts based on it.";
+  "Our website booking calendar currently shows a separate, required box confirming you want to receive content from us. That box is not consent to automated or AI calls or texts, and we do not place automated or AI calls or texts based on it.";
+const CALIFORNIA_SHARING =
+  "Some laws, including California&rsquo;s, call this &apos;sharing&apos; for cross-context behavioral";
+const OPT_OUT =
+  "To opt out, limit ads through your Meta ad settings, block or clear cookies in your browser, and";
 
 describe("privacy copy", () => {
   it("keeps the Meta Pixel and Conversions API paragraph inside Section 6 as a sub-part", () => {
@@ -50,9 +54,26 @@ describe("privacy copy", () => {
     assert.equal(privacySrc.includes(CONSENT_INTRO), true);
     assert.equal(privacySrc.includes(CONSENT_OPTIONAL), true);
     assert.equal(privacySrc.includes(CALENDAR_BOX), true);
+    assert.equal(privacySrc.includes("On our Meta Lead Ads forms and our website booking form, the consent checkbox reads:"), false);
     assert.equal(privacySrc.includes("The consent wording on our lead forms reads:"), false);
     assert.equal(privacySrc.includes("about my strategy call request"), true);
     assert.equal(privacySrc.includes("about my strategy audit request"), false);
+  });
+
+  it("restores accurate Section 6 California sharing and opt-out, without custom audiences", () => {
+    const section6 = privacySrc.indexOf("6. We don&rsquo;t sell your data");
+    const section7 = privacySrc.indexOf("7. Your choices and rights");
+    const block = privacySrc.slice(section6, section7);
+    assert.equal(block.includes(CALIFORNIA_SHARING), true);
+    assert.equal(block.includes(OPT_OUT), true);
+    assert.equal(block.includes("email {site.email}"), true);
+    assert.equal(block.includes("and email addresses through the custom audiences described in section 4"), false);
+    assert.equal(block.includes("remove you from our custom audiences"), false);
+    assert.equal(privacySrc.includes("const CUSTOM_AUDIENCES_APPROVED = false"), true);
+    assert.equal(
+      privacySrc.includes("Must stay false until the custom-audiences privacy clause is restored and Legal"),
+      true
+    );
   });
 
   it("leaves Section 4's phone-upload sentence unchanged", () => {

@@ -22,6 +22,9 @@ const PRIVACY_RETENTION_PERIOD = "24 months";
 const PRIVACY_RESPONSE_DAYS = "30";
 
 /**
+ * Must stay false until the custom-audiences privacy clause is restored and Legal
+ * has re-reviewed it.
+ *
  * If Ads and the captain or Bryce don't approve email custom audiences, set it to false,
  * which removes the sentence "We may also upload ... leave them out." and changes
  * section 6 to cover only the Meta Pixel.
@@ -252,17 +255,13 @@ export default function PrivacyPage() {
           time by replying STOP to a text, telling us during a call, or emailing {site.email}. We will only send
           marketing calls or texts to people who have given this consent.
         </p>
-        <p className={p}>On our Meta Lead Ads forms and our website booking form, the consent checkbox reads:</p>
-        <blockquote className="mt-4 border-l-2 border-accent/60 bg-white/[0.04] px-4 py-3 text-base leading-relaxed text-ink-dim">
-          By checking this box, I agree that Falcon Ridge Digital may call and text me at the phone number I provided,
-          including calls that use an automated system or an AI-generated or artificial voice, and texts sent with
-          automated technology, about my strategy call request and Falcon Ridge Digital&apos;s marketing services.
-          Consent is not a condition of any purchase or of submitting this form. Message frequency varies. Message and
-          data rates may apply. Reply STOP to opt out or HELP for help; you can also say &quot;stop&quot; on a call or
-          email {site.email}. See our Privacy Policy (<a href="https://book.falconridgedigital.com/privacy" className="break-all text-accent underline-offset-2 hover:underline">https://book.falconridgedigital.com/privacy</a>) and Terms (<a href="https://falconridgedigital.com/terms-conditions/" target="_blank" rel="noopener noreferrer" className="break-all text-accent underline-offset-2 hover:underline">https://falconridgedigital.com/terms-conditions/</a>).
-        </blockquote>
         <p className={p}>
-          That box is optional and unchecked. Our booking calendar may also show a separate box confirming you want to receive content from us. That box is not consent to automated or AI calls or texts, and we do not place automated or AI calls or texts based on it.
+          Where we ask for permission to call or text you, the consent checkbox reads: &quot;By checking this box, I
+          agree that Falcon Ridge Digital may call and text me at the phone number I provided, including calls that use
+          an automated system or an AI-generated or artificial voice, and texts sent with automated technology, about my strategy call request and Falcon Ridge Digital&apos;s marketing services. Consent is not a condition of any
+          purchase or of submitting this form. Message frequency varies. Message and data rates may apply. Reply STOP to
+          opt out or HELP for help; you can also say &quot;stop&quot; on a call or email {site.email}. See our Privacy
+          Policy (<a href="https://book.falconridgedigital.com/privacy" className="break-all text-accent underline-offset-2 hover:underline">https://book.falconridgedigital.com/privacy</a>) and Terms (<a href="https://falconridgedigital.com/terms-conditions/" target="_blank" rel="noopener noreferrer" className="break-all text-accent underline-offset-2 hover:underline">https://falconridgedigital.com/terms-conditions/</a>).&quot; That box is optional and unchecked. Our website booking calendar currently shows a separate, required box confirming you want to receive content from us. That box is not consent to automated or AI calls or texts, and we do not place automated or AI calls or texts based on it.
         </p>
         <p className={p}>
           <strong className="font-semibold text-ink">Texts:</strong> We send transactional texts about your booking, and
@@ -381,6 +380,11 @@ export default function PrivacyPage() {
         <h2 className={h2}>6. We don&rsquo;t sell your data</h2>
         <p className={p}>We do not sell your personal information.</p>
         <MetaPixelAndConversionsApi />
+        <p className={p}>
+          Some laws, including California&rsquo;s, call this &apos;sharing&apos; for cross-context behavioral
+          advertising. To opt out, limit ads through your Meta ad settings, block or clear cookies in your browser, and
+          email {site.email}.
+        </p>
 
         <h2 className={h2}>7. Your choices and rights</h2>
         <ul className={ul}>

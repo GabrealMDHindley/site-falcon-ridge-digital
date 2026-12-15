@@ -11,12 +11,14 @@ import {
   buildGraphEvents,
   buildUserData,
   capiThrottleSize,
+  clientIpFromHeaders,
   fbcFromFbclid,
   handleCapiRequest,
   isAllowedCapiEvent,
   isSameOrigin,
   isValidFbc,
   isValidFbp,
+  normalizeClientIp,
   originAndPathname,
   parseEventIds,
   resetCapiBookingSeen,
@@ -83,31 +85,37 @@ beforeEach(() => {
 });
 
 describe("no-token 204 no-op", () => {
-  it("returns 204 and does not fetch when META_CAPI_TOKEN is empty", async () => {
+  it("returns 204 and does not fetch or log when META_CAPI_TOKEN is empty", async () => {
     let fetched = 0;
+    const logs: string[] = [];
     const env = testEnv({
       token: "",
+      log: (line) => logs.push(line),
       fetchImpl: async () => {
         fetched += 1;
         return new Response(null, { status: 200 });
       },
     });
-    const res = await handleCapiRequest(capiRequest(), env);
+    const res = await handleCapiRequest(capiRequest({ body: pairBody({ booking_id: "book-99" }) }), env);
     assert.equal(res.status, 204);
     assert.equal(fetched, 0);
+    assert.deepEqual(logs, []);
     assert.equal(
       await sendCapiEvents({ events: [{ event_name: "Lead", event_id: LEAD_ID }], event_source_url: SITE_URL }, env),
       "noop"
     );
     assert.equal(fetched, 0);
+    assert.deepEqual(logs, []);
   });
 
-  it("returns 204 and does not fetch when the token is whitespace", async () => {
+  it("returns 204 and does not fetch or log when the token is whitespace", async () => {
     let fetched = 0;
+    const logs: string[] = [];
     const res = await handleCapiRequest(
-      capiRequest(),
+      capiRequest({ body: pairBody({ booking_id: "book-99" }) }),
       testEnv({
         token: "   ",
+        log: (line) => logs.push(line),
         fetchImpl: async () => {
           fetched += 1;
           return new Response(null, { status: 200 });
@@ -116,6 +124,7 @@ describe("no-token 204 no-op", () => {
     );
     assert.equal(res.status, 204);
     assert.equal(fetched, 0);
+    assert.deepEqual(logs, []);
   });
 });
 
@@ -235,6 +244,24 @@ describe("throttle and booking dedupe", () => {
     assert.equal(second.status, 204);
     assert.equal(fetched, 1);
   });
+
+  it("replays of the same event ids with a different or missing booking_id send nothing more", async () => {
+    let fetched = 0;
+    const env = testEnv({
+      token: "tok",
+      fetchImpl: async () => {
+        fetched += 1;
+        return new Response(null, { status: 200 });
+      },
+    });
+    const first = await handleCapiRequest(capiRequest({ body: pairBody({ booking_id: "appt-1" }) }), env);
+    const differentBooking = await handleCapiRequest(capiRequest({ body: pairBody({ booking_id: "appt-2" }) }), env);
+    const missingBooking = await handleCapiRequest(capiRequest({ body: pairBody() }), env);
+    assert.equal(first.status, 204);
+    assert.equal(differentBooking.status, 204);
+    assert.equal(missingBooking.status, 204);
+    assert.equal(fetched, 1);
+  });
 });
 
 describe("dedupe ids", () => {
@@ -321,8 +348,15 @@ describe("Legal CAPI field allowlist", () => {
   it("HTTP /api/capi ignores raw email/phone in the body and never sends em/ph", async () => {
     const captured: unknown[] = [];
     const logs: string[] = [];
+    const TOKEN = "EAAG_fake_token_value_xyz";
+    const FBP = "fb.1.1596403881668.1116446470";
+    const FBC = "fb.1.1554763741205.AbCd";
+    const IP = "192.0.2.10";
+    const UA = "Mozilla/5.0-test-agent-unique";
+    const LOG_RE =
+      /^capi booking_id=\S+ event_ids=[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12},[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     const env = testEnv({
-      token: "tok",
+      token: TOKEN,
       log: (line) => logs.push(line),
       fetchImpl: async (_url, init) => {
         captured.push(JSON.parse(String(init && "body" in init ? init.body : "{}")));
@@ -331,6 +365,11 @@ describe("Legal CAPI field allowlist", () => {
     });
     const res = await handleCapiRequest(
       capiRequest({
+        headers: {
+          cookie: `_fbp=${FBP}; _fbc=${FBC}`,
+          "x-forwarded-for": IP,
+          "user-agent": UA,
+        },
         body: {
           ...pairBody({
             email: "should.not@send.com",
@@ -354,7 +393,15 @@ describe("Legal CAPI field allowlist", () => {
     assert.equal(JSON.stringify(body).includes("Ada"), false);
     assert.equal(body.data[0].event_source_url, SITE_URL + "/book");
     assert.equal(META_GRAPH_VERSION.includes("v26"), true);
-    assert.equal(logs.some((line) => line.includes("booking_id=book-99") && !line.includes("should.not")), true);
+    assert.equal(logs.length, 1);
+    for (const line of logs) {
+      assert.match(line, LOG_RE);
+      assert.equal(line.includes(TOKEN), false);
+      assert.equal(line.includes(FBP), false);
+      assert.equal(line.includes(FBC), false);
+      assert.equal(line.includes(IP), false);
+      assert.equal(line.includes(UA), false);
+    }
   });
 
   it("/api/book does not pass email or phone into CAPI", () => {
@@ -366,6 +413,57 @@ describe("Legal CAPI field allowlist", () => {
     assert.equal(/phone:\s*lead\.phone/.test(src), false);
     assert.equal(src.includes("after("), true);
     assert.equal(src.includes("sendCapiEvents"), true);
+  });
+
+  it("after() callback returns a promise that resolves", async () => {
+    const src = readFileSync(
+      path.join(path.dirname(fileURLToPath(import.meta.url)), "../src/app/api/book/route.ts"),
+      "utf8"
+    );
+    assert.equal(src.includes("void sendCapiEvents"), false);
+    assert.equal(src.includes(".then(() => undefined, () => undefined)"), true);
+
+    let fetched = 0;
+    const env = testEnv({
+      token: "tok",
+      fetchImpl: async () => {
+        fetched += 1;
+        return new Response(null, { status: 200 });
+      },
+    });
+    const callback = () =>
+      sendCapiEvents(
+        {
+          events: [
+            { event_name: "Lead", event_id: LEAD_ID },
+            { event_name: "Schedule", event_id: SCHED_ID },
+          ],
+          event_source_url: SITE_URL + "/",
+        },
+        env
+      ).then(() => undefined, () => undefined);
+    const result = callback();
+    assert.equal(result instanceof Promise, true);
+    assert.equal(await result, undefined);
+    assert.equal(fetched, 1);
+
+    const rejected = () =>
+      sendCapiEvents(
+        {
+          events: [
+            { event_name: "Lead", event_id: LEAD_ID },
+            { event_name: "Schedule", event_id: SCHED_ID },
+          ],
+          event_source_url: SITE_URL + "/",
+        },
+        testEnv({
+          token: "tok",
+          fetchImpl: async () => {
+            throw new Error("network");
+          },
+        })
+      ).then(() => undefined, () => undefined);
+    assert.equal(await rejected(), undefined);
   });
 
   it("does not keep unused hashing helpers", () => {
@@ -386,5 +484,47 @@ describe("event_source_url", () => {
   it("keeps origin and pathname only", () => {
     assert.equal(originAndPathname("https://book.falconridgedigital.com/?utm=x#h"), SITE_URL + "/");
     assert.equal(originAndPathname("not a url"), null);
+  });
+});
+
+describe("client IP", () => {
+  it("normalises IPv4-mapped addresses and falls back to x-real-ip", () => {
+    assert.equal(normalizeClientIp("::ffff:1.2.3.4"), "1.2.3.4");
+    assert.equal(normalizeClientIp("192.0.2.10"), "192.0.2.10");
+    assert.equal(normalizeClientIp("2001:db8::1"), "2001:db8::1");
+    assert.equal(normalizeClientIp("not-an-ip"), undefined);
+    assert.equal(normalizeClientIp("::ffff:1.2.3.4, 10.0.0.1"), "1.2.3.4");
+    const mapped = new Headers({ "x-forwarded-for": "::ffff:192.0.2.8" });
+    assert.equal(clientIpFromHeaders(mapped), "192.0.2.8");
+    const real = new Headers({ "x-forwarded-for": "garbage", "x-real-ip": "198.51.100.9" });
+    assert.equal(clientIpFromHeaders(real), "198.51.100.9");
+    const onlyReal = new Headers({ "x-real-ip": "::ffff:203.0.113.5" });
+    assert.equal(clientIpFromHeaders(onlyReal), "203.0.113.5");
+  });
+
+  it("rate-limits IPv4-mapped visitors on their real address, not the unknown bucket", async () => {
+    let now = NOW;
+    const env = testEnv({ token: "tok", nowMs: () => now });
+    const mapped = { "x-forwarded-for": "::ffff:192.0.2.50" };
+    const v4 = { "x-forwarded-for": "192.0.2.50" };
+    for (let i = 0; i < 3; i += 1) {
+      assert.equal((await handleCapiRequest(capiRequest({ headers: mapped }), env)).status, 204);
+    }
+    for (let i = 0; i < 2; i += 1) {
+      assert.equal((await handleCapiRequest(capiRequest({ headers: v4 }), env)).status, 204);
+    }
+    assert.equal((await handleCapiRequest(capiRequest({ headers: mapped }), env)).status, 429);
+    const other = await handleCapiRequest(capiRequest({ headers: { "x-forwarded-for": "::ffff:192.0.2.51" } }), env);
+    assert.equal(other.status, 204);
+    const viaReal = await handleCapiRequest(
+      capiRequest({ headers: { "x-forwarded-for": "not-an-ip", "x-real-ip": "198.51.100.20" } }),
+      env
+    );
+    assert.equal(viaReal.status, 204);
+  });
+
+  it("puts the normalised IPv4 into user_data", () => {
+    const userData = buildUserData({ clientIp: "::ffff:1.2.3.4" }, NOW);
+    assert.equal(userData.client_ip_address, "1.2.3.4");
   });
 });

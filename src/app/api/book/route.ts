@@ -12,7 +12,7 @@ import { clean, parseLead } from "@/lib/leadForm";
 import { forwardConversion, leadWebhooksConfigured } from "@/lib/forward";
 import { builtInAvailability } from "@/lib/schedule";
 import { BOOKED_COOKIE } from "@/lib/booking";
-import { originAndPathname, parseEventIds, sendCapiEvents } from "@/lib/meta-capi";
+import { clientIpFromHeaders, originAndPathname, parseEventIds, sendCapiEvents } from "@/lib/meta-capi";
 import { SITE_URL } from "@/lib/siteUrl";
 
 // Books a consultation.
@@ -84,10 +84,10 @@ export async function POST(request: Request) {
 
   const ids = parseEventIds(body, randomUUID);
   const cookieHeader = request.headers.get("cookie");
-  const clientIp = request.headers.get("x-forwarded-for");
+  const clientIp = clientIpFromHeaders(request.headers);
   const userAgent = request.headers.get("user-agent");
-  after(() => {
-    void sendCapiEvents({
+  after(() =>
+    sendCapiEvents({
       events: [
         { event_name: "Lead", event_id: ids.lead },
         { event_name: "Schedule", event_id: ids.schedule },
@@ -96,10 +96,8 @@ export async function POST(request: Request) {
       cookieHeader,
       clientIp,
       userAgent,
-    }).catch(() => {
-      // CAPI must never change booking success, cookies, or error logging.
-    });
-  });
+    }).then(() => undefined, () => undefined)
+  );
 
   const res = NextResponse.json({ ok: true });
   // Gates /confirmation: only a visitor who just booked carries this cookie.

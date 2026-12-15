@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 // Same origin as src/lib/siteUrl.ts. Literal here so this module can be
 // unit-tested under Node ESM without extension-less relative imports.
 const DEFAULT_SITE_ORIGIN = "https://book.falconridgedigital.com";
@@ -122,12 +124,25 @@ export function cookieValue(header: string | null | undefined, name: string): st
   return undefined;
 }
 
+const V4_MAPPED_RE = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
+
+/** First hop of a forwarded header, with ::ffff: IPv4-mapped addresses normalised. */
+export function normalizeClientIp(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  let ip = raw.split(",")[0]?.trim() ?? "";
+  if (!ip) return undefined;
+  const mapped = ip.match(V4_MAPPED_RE);
+  if (mapped) ip = mapped[1];
+  if (isIP(ip) === 0) return undefined;
+  return ip;
+}
+
 export function firstForwardedIp(xff: string | null | undefined): string | undefined {
-  if (!xff) return undefined;
-  const ip = xff.split(",")[0]?.trim();
-  if (!ip || ip.length > 45) return undefined;
-  if (/^[0-9.]+$/.test(ip) || /^[0-9a-fA-F:]+$/.test(ip)) return ip;
-  return undefined;
+  return normalizeClientIp(xff);
+}
+
+export function clientIpFromHeaders(headers: { get(name: string): string | null }): string | undefined {
+  return normalizeClientIp(headers.get("x-forwarded-for")) || normalizeClientIp(headers.get("x-real-ip"));
 }
 
 export function fbcFromFbclid(fbclid: string, nowMs: number): string | undefined {
@@ -201,14 +216,29 @@ function throttled(ip: string, nowMs: number): boolean {
   return current.count > THROTTLE_MAX;
 }
 
-function alreadySentBooking(id: string, nowMs: number): boolean {
+function pruneBookingSeen(nowMs: number): void {
   for (const [key, expires] of bookingSeen) {
     if (nowMs > expires) bookingSeen.delete(key);
   }
-  const expires = bookingSeen.get(id);
-  if (expires && nowMs <= expires) return true;
-  bookingSeen.set(id, nowMs + BOOKING_SEEN_TTL_MS);
-  return false;
+}
+
+function dedupeKeys(bookingId: string | undefined, pair: { lead: string; schedule: string }): string[] {
+  const keys = [`eid:${pair.lead}`, `eid:${pair.schedule}`];
+  if (bookingId) keys.push(`bid:${bookingId}`);
+  return keys;
+}
+
+function alreadySent(keys: string[], nowMs: number): boolean {
+  pruneBookingSeen(nowMs);
+  return keys.some((key) => {
+    const expires = bookingSeen.get(key);
+    return Boolean(expires && nowMs <= expires);
+  });
+}
+
+function markSent(keys: string[], nowMs: number): void {
+  const expires = nowMs + BOOKING_SEEN_TTL_MS;
+  for (const key of keys) bookingSeen.set(key, expires);
 }
 
 export type CapiUserInput = {
@@ -233,7 +263,7 @@ export function buildUserData(input: CapiUserInput, nowMs: number): Record<strin
     const built = fbcFromFbclid(input.fbclid, nowMs);
     if (built) userData.fbc = built;
   }
-  const ip = firstForwardedIp(input.clientIp ?? null);
+  const ip = normalizeClientIp(input.clientIp ?? null);
   if (ip) userData.client_ip_address = ip;
   const ua = input.userAgent?.trim();
   if (ua) userData.client_user_agent = ua.slice(0, 512);
@@ -374,7 +404,7 @@ export async function handleCapiRequest(request: Request, env: CapiEnv = getCapi
     if (fetchSite !== null && fetchSite !== "same-origin") {
       return new Response(null, { status: 403 });
     }
-    const ip = firstForwardedIp(request.headers.get("x-forwarded-for")) || "unknown";
+    const ip = clientIpFromHeaders(request.headers) || "unknown";
     if (throttled(ip, env.nowMs())) {
       return new Response(null, { status: 429 });
     }
@@ -387,19 +417,23 @@ export async function handleCapiRequest(request: Request, env: CapiEnv = getCapi
     if (!pair) return new Response(null, { status: 400 });
 
     const nowMs = env.nowMs();
-    if (parsed.booking_id && alreadySentBooking(parsed.booking_id, nowMs)) {
+    const keys = dedupeKeys(parsed.booking_id, pair);
+    if (alreadySent(keys, nowMs)) {
       return empty204();
-    }
-
-    const logId = parsed.booking_id || parsed.calendar_id;
-    if (logId) {
-      env.log(`capi booking_id=${logId} event_ids=${pair.lead},${pair.schedule}`);
     }
 
     if (!env.token.trim() || !safePixelId(env.pixelId)) {
       return empty204();
     }
 
+    markSent(keys, nowMs);
+
+    const logId = parsed.booking_id || parsed.calendar_id;
+    if (logId) {
+      env.log(`capi booking_id=${logId} event_ids=${pair.lead},${pair.schedule}`);
+    }
+
+    const clientIp = clientIpFromHeaders(request.headers);
     await sendCapiEvents(
       {
         events: parsed.events,
@@ -411,7 +445,7 @@ export async function handleCapiRequest(request: Request, env: CapiEnv = getCapi
         ),
         fbclid: parsed.fbclid,
         cookieHeader: request.headers.get("cookie"),
-        clientIp: request.headers.get("x-forwarded-for"),
+        clientIp,
         userAgent: request.headers.get("user-agent"),
       },
       env

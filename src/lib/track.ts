@@ -62,6 +62,8 @@ function clean(params: TrackParams): Record<string, string | number | boolean> {
 export function track(event: TrackEvent, params: TrackParams = {}): void {
   if (typeof window === "undefined") return;
   const p = clean(params);
+  const eventID = typeof p.eventID === "string" && p.eventID ? String(p.eventID) : undefined;
+  delete p.eventID;
   const money = typeof params.value === "number" ? { value: params.value, currency: "USD" } : {};
 
   try {
@@ -109,9 +111,7 @@ export function track(event: TrackEvent, params: TrackParams = {}): void {
     // Meta Pixel.
     if (analyticsIds.metaPixel && window.fbq) {
       const std = META_STANDARD[event];
-      const eventID = typeof params.eventID === "string" && params.eventID ? params.eventID : undefined;
       const payload: Record<string, string | number | boolean> = { ...p };
-      delete payload.eventID;
       if (typeof params.value === "number") {
         payload.value = params.value;
         payload.currency = "USD";

@@ -54,7 +54,9 @@ Dedupe: appointment/booking id when present (in-memory + sessionStorage); otherw
 
 Ads asked for **Schedule** as the booking conversion. **Lead** is what the built-in calendar already fires on a successful book (`BookingForm` → `track("lead")`). Without Lead on the embed path, embed bookings would vanish from any campaign optimizing on Lead. Same `event_id`s go to Pixel and CAPI so Meta can dedupe.
 
-`/api/capi` accepts **exactly one Lead and one Schedule** with distinct UUID `event_id`s. Origin must match the site (localhost only when not production). If `Sec-Fetch-Site` is present it must be `same-origin`. Rate limit: 5 requests per IP per 10 minutes (map pruned). `event_source_url` is origin + pathname only.
+`/api/capi` accepts **exactly one Lead and one Schedule** with distinct UUID `event_id`s. Origin must match the site (localhost only when not production). If `Sec-Fetch-Site` is present it must be `same-origin`. Rate limit: 5 requests per IP per 10 minutes (map pruned). IPs are validated with `isIP` (`::ffff:` mapped addresses normalised; `x-real-ip` if `x-forwarded-for` is missing/invalid). `event_source_url` is origin + pathname only. Server dedupe keys on `booking_id` when present **and** on the Lead/Schedule `event_id`s, so a replay with a different or missing booking id does not send again.
+
+`/api/book` schedules CAPI with `after(() => sendCapiEvents(...).then(() => undefined, () => undefined))` so the platform waits for the Graph call.
 
 ## What is sent to Meta (Legal)
 
@@ -75,7 +77,9 @@ Each CAPI event has only:
 
 **Never sent:** `user_data.em` / `ph`, hashed or raw email/phone, names, free text, messages, budget, park fields, Limited Data Use flags. Hashing helpers were removed. Graph version: **v26.0**.
 
-Logs, when a booking/calendar id is present: `capi booking_id=<id> event_ids=<lead>,<schedule>`. Never fingerprint, email, phone, or tokens.
+Logs only when a Graph send is actually attempted, and only when a booking/calendar id is present: `capi booking_id=<id> event_ids=<lead>,<schedule>`. Never fingerprint, email, phone, cookies, IP, user-agent, or tokens. No log when `META_CAPI_TOKEN` is unset.
+
+`track()` passes `eventID` only to the Pixel `fbq` options object (for CAPI dedupe). It is stripped from GTM `dataLayer` and GA4 `gtag` params.
 
 Privacy Section 6 sub-part “Meta Pixel and Conversions API” describes Pixel + CAPI without email, phone, or hashing. Section 4 still says we never upload phone numbers to Meta.
 
