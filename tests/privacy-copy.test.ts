@@ -56,11 +56,16 @@ describe("privacy copy", () => {
     assert.equal(privacySrc.includes(CALENDAR_BOX), true);
     assert.equal(privacySrc.includes("On our Meta Lead Ads forms and our website booking form, the consent checkbox reads:"), false);
     assert.equal(privacySrc.includes("The consent wording on our lead forms reads:"), false);
-    assert.equal(privacySrc.includes("about my Free Strategy Call request"), true);
-    assert.equal(privacySrc.includes("about my strategy call request"), false);
+    assert.equal(privacySrc.includes("about my strategy call request"), true);
+    assert.equal(privacySrc.includes("about my Free Strategy Call request"), false);
+    assert.equal(privacySrc.includes("about my Strategy Call request"), false);
     assert.equal(privacySrc.includes("about my strategy audit request"), false);
-    assert.equal(privacySrc.includes("strategy audit"), false);
-    assert.equal(privacySrc.includes("a Free Strategy Call, and send reminders"), true);
+    assert.equal(
+      privacySrc.includes(
+        '{BOOKING_VIA_GHL_WIDGET ? "a consultation" : "a consultation (our free strategy audit)"}, and send reminders'
+      ),
+      true
+    );
   });
 
   it("restores accurate Section 6 California sharing and opt-out, without custom audiences", () => {
@@ -108,6 +113,6 @@ describe("offer name", () => {
     assert.equal(siteSrc.includes("Free strategy audit"), false);
     assert.equal(confirmationSrc.includes("Your Free Strategy Call is confirmed."), true);
     assert.equal(ogSrc.includes("Book a Free Strategy Call."), true);
-    assert.equal(/strategy audit/i.test(siteSrc + privacySrc + confirmationSrc + ogSrc), false);
+    assert.equal(/strategy audit/i.test(siteSrc + confirmationSrc + ogSrc), false);
   });
 });

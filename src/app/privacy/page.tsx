@@ -239,7 +239,7 @@ export default function PrivacyPage() {
           <li>respond to your request;</li>
           <li>
             schedule, confirm and hold{" "}
-            a Free Strategy Call, and send reminders
+            {BOOKING_VIA_GHL_WIDGET ? "a consultation" : "a consultation (our free strategy audit)"}, and send reminders
             and follow-ups about it;
           </li>
           <li>follow up with you by email or phone about our services; and</li>
@@ -258,7 +258,7 @@ export default function PrivacyPage() {
         <p className={p}>
           Where we ask for permission to call or text you, the consent checkbox reads: &quot;By checking this box, I
           agree that Falcon Ridge Digital may call and text me at the phone number I provided, including calls that use
-          an automated system or an AI-generated or artificial voice, and texts sent with automated technology, about my Free Strategy Call request and Falcon Ridge Digital&apos;s marketing services. Consent is not a condition of any
+          an automated system or an AI-generated or artificial voice, and texts sent with automated technology, about my strategy call request and Falcon Ridge Digital&apos;s marketing services. Consent is not a condition of any
           purchase or of submitting this form. Message frequency varies. Message and data rates may apply. Reply STOP to
           opt out or HELP for help; you can also say &quot;stop&quot; on a call or email {site.email}. See our Privacy
           Policy (<a href="https://book.falconridgedigital.com/privacy" className="break-all text-accent underline-offset-2 hover:underline">https://book.falconridgedigital.com/privacy</a>) and Terms (<a href="https://falconridgedigital.com/terms-conditions/" target="_blank" rel="noopener noreferrer" className="break-all text-accent underline-offset-2 hover:underline">https://falconridgedigital.com/terms-conditions/</a>).&quot; That box is optional and unchecked. Our website booking calendar currently shows a separate, required box confirming you want to receive content from us. That box is not consent to automated or AI calls or texts, and we do not place automated or AI calls or texts based on it.

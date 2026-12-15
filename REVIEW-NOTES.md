@@ -94,4 +94,4 @@ Privacy Section 6 sub-part “Meta Pixel and Conversions API” describes Pixel 
 
 ## Consent quote vs booking form
 
-Privacy intro: “On our Meta Lead Ads forms and our website booking form, the consent checkbox reads:” then the existing quote (“strategy call request”), then “That box is optional and unchecked.” plus the calendar-content-box sentence. The on-site `BookingForm` still has no TCPA checkbox; its line is still “By booking you agree to receive calls, texts and emails from Falcon Ridge Digital about your consultation.”
+Privacy intro: “Where we ask for permission to call or text you, the consent checkbox reads:” then Legal’s verbatim Meta Lead Ads checkbox quote, including “about my strategy call request”. That quote is frozen and must not change with the on-site offer name. Then “That box is optional and unchecked.” plus the calendar-content-box sentence. The on-site `BookingForm` still has no TCPA checkbox; its line is still “By booking you agree to receive calls, texts and emails from Falcon Ridge Digital about your consultation.”
