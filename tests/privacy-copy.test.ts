@@ -102,17 +102,21 @@ describe("privacy copy", () => {
 });
 
 describe("offer name", () => {
-  it("uses Free Strategy Call in visible copy, never strategy audit", () => {
+  it("uses Strategy Call in visitor copy, never Free, and leaves Legal privacy wording", () => {
     const siteSrc = readFileSync(path.join(root, "src/data/site.ts"), "utf8");
     const confirmationSrc = readFileSync(path.join(root, "src/app/confirmation/page.tsx"), "utf8");
     const ogSrc = readFileSync(path.join(root, "src/app/opengraph-image.tsx"), "utf8");
-    assert.equal(siteSrc.includes("Free Strategy Call. No contract to talk."), true);
-    assert.equal(siteSrc.includes('label: "Free Strategy Call"'), true);
-    assert.equal(siteSrc.includes("Book a Free Strategy Call."), true);
-    assert.equal(siteSrc.includes("What happens on the Free Strategy Call?"), true);
-    assert.equal(siteSrc.includes("Free strategy audit"), false);
-    assert.equal(confirmationSrc.includes("Your Free Strategy Call is confirmed."), true);
-    assert.equal(ogSrc.includes("Book a Free Strategy Call."), true);
-    assert.equal(/strategy audit/i.test(siteSrc + confirmationSrc + ogSrc), false);
+    const pageSrc = readFileSync(path.join(root, "src/app/page.tsx"), "utf8");
+    assert.equal(siteSrc.includes("Strategy Call. No contract to talk."), true);
+    assert.equal(siteSrc.includes('label: "Strategy Call"'), true);
+    assert.equal(siteSrc.includes('CTA_LABEL = "Book Your Strategy Call"'), true);
+    assert.equal(siteSrc.includes("Book a Strategy Call."), true);
+    assert.equal(siteSrc.includes("What happens on the Strategy Call?"), true);
+    assert.equal(siteSrc.includes("Free Strategy Call"), false);
+    assert.equal(confirmationSrc.includes("Your Strategy Call is confirmed."), true);
+    assert.equal(ogSrc.includes("Book a Strategy Call."), true);
+    assert.equal(/strategy audit/i.test(siteSrc + confirmationSrc + ogSrc + pageSrc), false);
+    assert.equal(/\bfree\b/i.test(siteSrc + confirmationSrc + ogSrc + pageSrc), false);
+    assert.equal(privacySrc.includes("about my strategy call request"), true);
   });
 });

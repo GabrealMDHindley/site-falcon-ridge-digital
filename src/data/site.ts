@@ -17,9 +17,9 @@ export const site = {
   headline: "Get more direct bookings and stop paying commission on your own guests.",
   headlineHighlights: ["direct", "bookings"],
   sub: "We build the system that brings campers straight to your website, keeps their contact info in your hands, and shows you exactly which marketing filled your sites. You keep your reservation software. You keep the commission.",
-  trustLine: "Free Strategy Call. No contract to talk. Works with the reservation software you already use.",
+  trustLine: "Strategy Call. No contract to talk. Works with the reservation software you already use.",
   description:
-    "Falcon Ridge Digital helps RV parks and campgrounds get more direct bookings, cut OTA commissions and own their guest data. Book a Free Strategy Call.",
+    "Falcon Ridge Digital helps RV parks and campgrounds get more direct bookings, cut OTA commissions and own their guest data. Book a Strategy Call.",
   email: "help@falconridgedigital.com",
   phone: "(801) 900-6025",
   phoneHref: "tel:+18019006025",
@@ -40,7 +40,7 @@ export const site = {
 } as const;
 
 // The one button on the page. Every instance scrolls to the on-page calendar.
-export const CTA_LABEL = "Book Your Free Strategy Call";
+export const CTA_LABEL = "Book Your Strategy Call";
 
 // The problem: Falcon Ridge's "middleman tax", said the way an RV park owner feels it.
 export const problem = {
@@ -91,7 +91,7 @@ export const offer = {
 // How it works: the three steps from their home page, shortened.
 export const steps = [
   {
-    label: "Free Strategy Call",
+    label: "Strategy Call",
     body: "We look at your website, tracking, listings and ads and show you exactly where bookings and money are leaking.",
   },
   {
@@ -137,7 +137,7 @@ export const faqs: { q: string; a: string }[] = [
     a: "You do. All of it. We set everything up so guest details go into your own system, not ours and not a booking site's.",
   },
   {
-    q: "What happens on the Free Strategy Call?",
+    q: "What happens on the Strategy Call?",
     a: "We talk through your park, your goals and where your bookings come from today. Then we share what we found and the plan we'd recommend. No pressure.",
   },
 ];

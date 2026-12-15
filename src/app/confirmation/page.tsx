@@ -48,7 +48,7 @@ export default async function ConfirmationPage({ searchParams }: PageProps<"/con
           </div>
           <p className="font-mono text-xs uppercase tracking-[0.28em] text-accent-deep">You&rsquo;re booked</p>
           <h1 className="mt-4 text-balance font-display text-4xl font-medium leading-tight sm:text-5xl">
-            Your Free Strategy Call is confirmed.
+            Your Strategy Call is confirmed.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-balance text-lg text-ink-dim">
             Thanks for booking a time with us. The whole Falcon Ridge Digital team is looking forward to meeting you and

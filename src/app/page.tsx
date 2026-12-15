@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 // One page, one action. No loading screen, no menu, no other links: every
-// button is "Book Your Free Strategy Call" and scrolls to the calendar (#book).
+// button is "Book Your Strategy Call" and scrolls to the calendar (#book).
 export default function Home() {
   return (
     <>
