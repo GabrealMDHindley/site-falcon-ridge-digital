@@ -48,7 +48,7 @@ export default async function Image() {
           <span>and stop paying commission on your own guests.</span>
         </div>
         <div style={{ fontSize: 26, color: "#a3c3c9", marginTop: 32, maxWidth: 900 }}>
-          For RV park and campground owners. Book a free consultation.
+          For RV park and campground owners. Book a free strategy call.
         </div>
       </div>
     ),
