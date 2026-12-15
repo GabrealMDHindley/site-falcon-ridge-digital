@@ -56,8 +56,11 @@ describe("privacy copy", () => {
     assert.equal(privacySrc.includes(CALENDAR_BOX), true);
     assert.equal(privacySrc.includes("On our Meta Lead Ads forms and our website booking form, the consent checkbox reads:"), false);
     assert.equal(privacySrc.includes("The consent wording on our lead forms reads:"), false);
-    assert.equal(privacySrc.includes("about my strategy call request"), true);
+    assert.equal(privacySrc.includes("about my Free Strategy Call request"), true);
+    assert.equal(privacySrc.includes("about my strategy call request"), false);
     assert.equal(privacySrc.includes("about my strategy audit request"), false);
+    assert.equal(privacySrc.includes("strategy audit"), false);
+    assert.equal(privacySrc.includes("a Free Strategy Call, and send reminders"), true);
   });
 
   it("restores accurate Section 6 California sharing and opt-out, without custom audiences", () => {
@@ -90,5 +93,21 @@ describe("privacy copy", () => {
     assert.ok(matches.length >= 2);
     assert.equal(privacySrc.includes('const PRIVACY_EFFECTIVE_DATE = "December 14, 2026"'), true);
     assert.equal((privacySrc.match(/const PRIVACY_EFFECTIVE_DATE/g) ?? []).length, 1);
+  });
+});
+
+describe("offer name", () => {
+  it("uses Free Strategy Call in visible copy, never strategy audit", () => {
+    const siteSrc = readFileSync(path.join(root, "src/data/site.ts"), "utf8");
+    const confirmationSrc = readFileSync(path.join(root, "src/app/confirmation/page.tsx"), "utf8");
+    const ogSrc = readFileSync(path.join(root, "src/app/opengraph-image.tsx"), "utf8");
+    assert.equal(siteSrc.includes("Free Strategy Call. No contract to talk."), true);
+    assert.equal(siteSrc.includes('label: "Free Strategy Call"'), true);
+    assert.equal(siteSrc.includes("Book a Free Strategy Call."), true);
+    assert.equal(siteSrc.includes("What happens on the Free Strategy Call?"), true);
+    assert.equal(siteSrc.includes("Free strategy audit"), false);
+    assert.equal(confirmationSrc.includes("Your Free Strategy Call is confirmed."), true);
+    assert.equal(ogSrc.includes("Book a Free Strategy Call."), true);
+    assert.equal(/strategy audit/i.test(siteSrc + privacySrc + confirmationSrc + ogSrc), false);
   });
 });
