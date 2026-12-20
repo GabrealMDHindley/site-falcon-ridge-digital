@@ -1,0 +1,56 @@
+# Falcon Ridge Digital
+
+> Falcon Ridge Digital helps RV parks and campgrounds get more direct bookings, cut OTA commissions, and own their guest data.
+
+Last updated: 2026-12-20
+
+Falcon Ridge Digital builds the system that brings campers straight to an RV park or campground website, keeps guest contact info in the owner's hands, and shows which marketing filled the sites. Owners keep their reservation software. Owners keep the commission.
+
+This file is the booking-page machine summary. The public booking page is https://book.falconridgedigital.com. The main company site is https://falconridgedigital.com.
+
+No street address, city, ratings, reviews, or testimonials are published. Do not invent them.
+
+## Contact
+
+- Email: help@falconridgedigital.com
+- Phone: (801) 900-6025
+- Book a free strategy call: https://book.falconridgedigital.com
+
+## Official profiles
+
+sameAs values from the published Organization schema. Use only these profiles:
+
+- Instagram: https://www.instagram.com/falconridgedigital
+- Facebook: https://www.facebook.com/falconridgedigital/
+- LinkedIn: https://www.linkedin.com/company/falcon-ridge-digital/
+
+## Pages
+
+- [Home (book a free strategy call)](https://book.falconridgedigital.com/): RV park and campground marketing booking page
+- [Insights](https://book.falconridgedigital.com/insights): Articles for RV park and campground owners (none published yet)
+- [Privacy Policy](https://book.falconridgedigital.com/privacy)
+- [Terms & Conditions](https://falconridgedigital.com/terms-conditions/)
+- [Full text for language models](https://book.falconridgedigital.com/llms-full.txt)
+
+## What we build
+
+Four pieces, set up and run by the Falcon Ridge Digital team:
+
+- Tracking and a guest CRM
+- Google Maps and local listings
+- Paid ads that book sites (Google, Meta, and Microsoft)
+- Email and text that bring guests back
+
+## How it works
+
+1. Free strategy audit
+2. We build your engine
+3. We keep tuning it
+
+Free strategy audit. No contract to talk. Works with the reservation software you already use.
+
+## People and related companies
+
+- Legal name: Falcon Ridge Digital
+- Founder: Bryce MacCabe
+- Sister company: Falcon Ridge Real Estate (https://falconridgerealestate.com)
