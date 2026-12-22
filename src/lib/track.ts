@@ -62,6 +62,8 @@ function clean(params: TrackParams): Record<string, string | number | boolean> {
 export function track(event: TrackEvent, params: TrackParams = {}): void {
   if (typeof window === "undefined") return;
   const p = clean(params);
+  const eventID = typeof p.eventID === "string" && p.eventID ? String(p.eventID) : undefined;
+  delete p.eventID;
   const money = typeof params.value === "number" ? { value: params.value, currency: "USD" } : {};
 
   try {
@@ -109,8 +111,17 @@ export function track(event: TrackEvent, params: TrackParams = {}): void {
     // Meta Pixel.
     if (analyticsIds.metaPixel && window.fbq) {
       const std = META_STANDARD[event];
-      if (std) window.fbq("track", std, { ...p, ...money });
-      else window.fbq("trackCustom", "CTAClick", p);
+      const payload: Record<string, string | number | boolean> = { ...p };
+      if (typeof params.value === "number") {
+        payload.value = params.value;
+        payload.currency = "USD";
+      }
+      if (std) {
+        if (eventID) window.fbq("track", std, payload, { eventID });
+        else window.fbq("track", std, payload);
+      } else {
+        window.fbq("trackCustom", "CTAClick", payload);
+      }
     }
   } catch (err) {
     // Tracking must never break the page.

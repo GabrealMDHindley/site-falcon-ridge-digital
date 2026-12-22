@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import {
   getAvailability,
   upsertContact,
@@ -12,6 +12,8 @@ import { clean, parseLead } from "@/lib/leadForm";
 import { forwardConversion, leadWebhooksConfigured } from "@/lib/forward";
 import { builtInAvailability } from "@/lib/schedule";
 import { BOOKED_COOKIE } from "@/lib/booking";
+import { clientIpFromHeaders, originAndPathname, parseEventIds, sendCapiEvents } from "@/lib/meta-capi";
+import { SITE_URL } from "@/lib/siteUrl";
 
 // Books a consultation.
 //  1. GHL calendar connected (GHL_API_KEY / GHL_LOCATION_ID / GHL_CALENDAR_ID):
@@ -79,6 +81,23 @@ export async function POST(request: Request) {
   } else {
     return NextResponse.json({ ok: false, reason: "not_configured" }, { status: 503 });
   }
+
+  const ids = parseEventIds(body, randomUUID);
+  const cookieHeader = request.headers.get("cookie");
+  const clientIp = clientIpFromHeaders(request.headers);
+  const userAgent = request.headers.get("user-agent");
+  after(() =>
+    sendCapiEvents({
+      events: [
+        { event_name: "Lead", event_id: ids.lead },
+        { event_name: "Schedule", event_id: ids.schedule },
+      ],
+      event_source_url: originAndPathname(SITE_URL) || `${SITE_URL}/`,
+      cookieHeader,
+      clientIp,
+      userAgent,
+    }).then(() => undefined, () => undefined)
+  );
 
   const res = NextResponse.json({ ok: true });
   // Gates /confirmation: only a visitor who just booked carries this cookie.

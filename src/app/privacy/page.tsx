@@ -12,13 +12,19 @@ import { SHARE_IMAGE, absoluteUrl } from "@/lib/siteUrl";
  * - Add any other analytics or ad tags if they are turned on (for example Google Tag Manager, Google Analytics, Google Ads, Microsoft Ads).
  * - Confirm whether texts are sent today.
  */
-/** Publish date for this policy; set on merge day. */
-const PRIVACY_EFFECTIVE_DATE: string | null = "December 14, 2026";
+/**
+ * PRIVACY_EFFECTIVE_DATE is the policy's published effective date.
+ * It must equal the merge day. Set it on merge day before this ships.
+ */
+const PRIVACY_EFFECTIVE_DATE = "December 14, 2026";
 
 const PRIVACY_RETENTION_PERIOD = "24 months";
 const PRIVACY_RESPONSE_DAYS = "30";
 
 /**
+ * Must stay false until the custom-audiences privacy clause is restored and Legal
+ * has re-reviewed it.
+ *
  * If Ads and the captain or Bryce don't approve email custom audiences, set it to false,
  * which removes the sentence "We may also upload ... leave them out." and changes
  * section 6 to cover only the Meta Pixel.
@@ -102,6 +108,40 @@ const h2 = "mt-12 font-display text-2xl font-semibold text-ink sm:text-3xl";
 const h3 = "mt-8 font-display text-xl font-semibold text-ink";
 const p = "mt-4 text-base leading-relaxed text-ink-dim";
 const ul = "mt-4 list-disc space-y-2 pl-5 text-base leading-relaxed text-ink-dim";
+const link = "break-all text-accent underline-offset-2 hover:underline";
+
+const META_PRIVACY_POLICY_URL = "https://www.facebook.com/privacy/policy";
+
+// Legal-approved Section 6 sub-part. Keep this string verbatim.
+const META_PIXEL_AND_CAPI_TEXT =
+  "We use Meta (Facebook and Instagram) tools, including the Meta Pixel and Conversions API, to measure and improve our ads. When you visit our site or submit a form, we may share information such as pages viewed, the action you took (for example, submitting a form or booking a call), your IP address, browser and device information, and Meta cookie identifiers with Meta Platforms, Inc. Meta uses this to match your activity to its users, report ad results to us, and help show our ads to people. Meta's use of this information is governed by Meta's Privacy Policy (https://www.facebook.com/privacy/policy). You can control ad preferences in your Facebook or Instagram settings, and you can ask us to stop sharing your information for advertising by emailing help@falconridgedigital.com.";
+
+function MetaPixelAndConversionsApi() {
+  const body = META_PIXEL_AND_CAPI_TEXT;
+  const policyWrap = `(${META_PRIVACY_POLICY_URL})`;
+  const policyAt = body.indexOf(policyWrap);
+  const email = site.email;
+  const emailAt = body.indexOf(email);
+  const beforePolicy = policyAt === -1 ? body : body.slice(0, policyAt);
+  const between = policyAt === -1 || emailAt === -1 ? "" : body.slice(policyAt + policyWrap.length, emailAt);
+  const afterEmail = emailAt === -1 ? "" : body.slice(emailAt + email.length);
+  return (
+    <>
+      <h3 className={h3}>Meta Pixel and Conversions API</h3>
+      <p className={p}>
+        {beforePolicy}(
+        <a href={META_PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer" className={link}>
+          {META_PRIVACY_POLICY_URL}
+        </a>
+        ){between}
+        <a href={`mailto:${email}`} className="text-accent underline-offset-2 hover:underline">
+          {email}
+        </a>
+        {afterEmail}
+      </p>
+    </>
+  );
+}
 
 export default function PrivacyPage() {
   return (
@@ -215,15 +255,14 @@ export default function PrivacyPage() {
           time by replying STOP to a text, telling us during a call, or emailing {site.email}. We will only send
           marketing calls or texts to people who have given this consent.
         </p>
-        <p className={p}>The consent wording on our lead forms reads:</p>
-        <blockquote className="mt-4 border-l-2 border-accent/60 bg-white/[0.04] px-4 py-3 text-base leading-relaxed text-ink-dim">
-          By checking this box, I agree that Falcon Ridge Digital may call and text me at the phone number I provided,
-          including calls that use an automated system or an AI-generated or artificial voice, and texts sent with
-          automated technology, about my strategy audit request and Falcon Ridge Digital&apos;s marketing services.
-          Consent is not a condition of any purchase or of submitting this form. Message frequency varies. Message and
-          data rates may apply. Reply STOP to opt out or HELP for help; you can also say &quot;stop&quot; on a call or
-          email {site.email}. See our Privacy Policy (<a href="https://book.falconridgedigital.com/privacy" className="break-all text-accent underline-offset-2 hover:underline">https://book.falconridgedigital.com/privacy</a>) and Terms (<a href="https://falconridgedigital.com/terms-conditions/" target="_blank" rel="noopener noreferrer" className="break-all text-accent underline-offset-2 hover:underline">https://falconridgedigital.com/terms-conditions/</a>).
-        </blockquote>
+        <p className={p}>
+          Where we ask for permission to call or text you, the consent checkbox reads: &quot;By checking this box, I
+          agree that Falcon Ridge Digital may call and text me at the phone number I provided, including calls that use
+          an automated system or an AI-generated or artificial voice, and texts sent with automated technology, about my strategy call request and Falcon Ridge Digital&apos;s marketing services. Consent is not a condition of any
+          purchase or of submitting this form. Message frequency varies. Message and data rates may apply. Reply STOP to
+          opt out or HELP for help; you can also say &quot;stop&quot; on a call or email {site.email}. See our Privacy
+          Policy (<a href="https://book.falconridgedigital.com/privacy" className="break-all text-accent underline-offset-2 hover:underline">https://book.falconridgedigital.com/privacy</a>) and Terms (<a href="https://falconridgedigital.com/terms-conditions/" target="_blank" rel="noopener noreferrer" className="break-all text-accent underline-offset-2 hover:underline">https://falconridgedigital.com/terms-conditions/</a>).&quot; That box is optional and unchecked. Our website booking calendar currently shows a separate, required box confirming you want to receive content from us. That box is not consent to automated or AI calls or texts, and we do not place automated or AI calls or texts based on it.
+        </p>
         <p className={p}>
           <strong className="font-semibold text-ink">Texts:</strong> We send transactional texts about your booking, and
           marketing texts only if you gave the consent described above. Message frequency varies. Message and data rates
@@ -250,8 +289,7 @@ export default function PrivacyPage() {
             management (CRM), scheduling and messaging system, where lead and booking details are stored.
           </li>
           <li>
-            <strong className="font-semibold text-ink">Meta Platforms:</strong> the platform our Lead Ads forms run on
-            and the source of the Meta Pixel on this site. Meta handles information under its own privacy policy.
+            Meta Platforms, Inc., for ad measurement and advertising (Meta Pixel, Conversions API and Lead Ads), as described in Section 6.
           </li>
           <li>
             <strong className="font-semibold text-ink">Vercel:</strong> the company that hosts this booking site.
@@ -340,26 +378,12 @@ export default function PrivacyPage() {
         </ul>
 
         <h2 className={h2}>6. We don&rsquo;t sell your data</h2>
+        <p className={p}>We do not sell your personal information.</p>
+        <MetaPixelAndConversionsApi />
         <p className={p}>
-          We do not sell your personal information. We do share limited information with Meta for advertising: browsing
-          activity on this site through the Meta Pixel
-          {CUSTOM_AUDIENCES_APPROVED
-            ? ", and email addresses through the custom audiences described in section 4"
-            : ""}
-          . Some laws, including California&rsquo;s, call this &apos;sharing&apos; for cross-context behavioral
-          advertising.{" "}
-          {CUSTOM_AUDIENCES_APPROVED ? (
-            <>
-              To opt out, email {site.email} and we will remove you from our custom audiences and stop including your
-              email in future uploads. You can also limit ads through your Meta ad settings and block or clear cookies
-              in your browser.
-            </>
-          ) : (
-            <>
-              To opt out, limit ads through your Meta ad settings, block or clear cookies in your browser, and email{" "}
-              {site.email}.
-            </>
-          )}
+          Some laws, including California&rsquo;s, call this &apos;sharing&apos; for cross-context behavioral
+          advertising. To opt out, limit ads through your Meta ad settings, block or clear cookies in your browser, and
+          email {site.email}.
         </p>
 
         <h2 className={h2}>7. Your choices and rights</h2>
